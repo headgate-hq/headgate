@@ -1,0 +1,5 @@
+# Code owners: a review from the owner of the area is required on main.
+# Replace/extend with the team members' handles when they join (see docs/es/desarrollo-seguro.md).
+*                @keylorpineda
+/.github/        @keylorpineda
+/docs/           @keylorpineda
