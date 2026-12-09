@@ -1,11 +1,6 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/headgate-horizontal-dark.svg">
-    <img src="docs/assets/brand/headgate-horizontal-light.svg" alt="Headgate" width="320">
-  </picture>
+  <img src="docs/assets/brand/headgate-card.svg" alt="Headgate: argument-level provenance gateway for AI agents" width="100%">
 </p>
-
-**Argument-level provenance gateway for AI agents.**
 
 Headgate sits between AI agents and your infrastructure. Every action an agent wants to take passes through it, and Headgate checks **where each argument came from** before letting it through. Values that come from trusted sources pass. Values that came from untrusted content — a log line, a ticket, a web page an attacker could have written — require a human approval bound to that exact action.
 
