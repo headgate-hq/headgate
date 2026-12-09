@@ -1,0 +1,30 @@
+name: pr-hygiene
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  title:
+    name: pr title (conventional commits)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+      - name: Check title
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const title = context.payload.pull_request.title;
+            const re = /^(feat|fix|docs|chore|ci|refactor|test|perf|build|security|revert)(\([a-z0-9-]+\))?!?: .{3,72}$/;
+            if (!re.test(title)) {
+              core.setFailed(
+                `PR title "${title}" must follow Conventional Commits, e.g. "feat(gateway): resolve opaque refs" ` +
+                `(types: feat, fix, docs, chore, ci, refactor, test, perf, build, security, revert; max 72 chars after the colon).`
+              );
+            }
