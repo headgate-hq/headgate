@@ -1,10 +1,6 @@
 <p align="center">
-  <img src="docs/assets/brand/headgate-card.svg" alt="Headgate: argument-level provenance gateway for AI agents" width="100%">
+  <img src="docs/assets/brand/headgate-readme.svg" alt="Headgate: stop prompt injection at the tool call. A trusted reference passes the gate and is allowed; a reference from a log line stops at the gate and needs a human approval bound to that exact action." width="100%">
 </p>
-
-Headgate sits between AI agents and your infrastructure. Every action an agent wants to take passes through it, and Headgate checks **where each argument came from** before letting it through. Values that come from trusted sources pass. Values that came from untrusted content — a log line, a ticket, a web page an attacker could have written — require a human approval bound to that exact action.
-
-> **Status: pre-alpha, under active design.** Nothing here is ready for production. The design is public from day one.
 
 ## Why
 

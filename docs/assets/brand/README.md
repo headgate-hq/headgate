@@ -15,7 +15,7 @@ Source of truth: the Figma file "Headgate Brand" (page "Marca": construction gri
 | `headgate-avatar.svg`, `headgate-avatar-512.png` | Square avatar (GitHub org, social profiles) |
 | `favicon.svg`, `favicon-32.png`, `favicon-16.png` | Favicon; heavier variant tuned for small sizes |
 | `headgate-social-1280x640.png` | GitHub social preview |
-| `headgate-card.svg` | Animated README header for this repo and the org profile; text outlined from Geist and Geist Mono (SIL OFL 1.1). Respects `prefers-reduced-motion` |
+| `headgate-readme.svg` | Animated hero card for the repository README: the mark as the gate between a trusted and an untrusted reference; text outlined from Geist and Geist Mono (SIL OFL 1.1). Respects `prefers-reduced-motion` |
 
 ## Construction
 
