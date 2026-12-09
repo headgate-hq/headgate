@@ -8,10 +8,18 @@ Headgate is **pre-alpha**. There are no supported releases yet; reports against 
 
 ## Reporting a vulnerability
 
-**Do not open a public issue.** Use GitHub's private vulnerability reporting:
-**Security → Report a vulnerability** on this repository.
+**Do not open a public issue, pull request or discussion for a suspected vulnerability.**
 
-Please include the affected component, steps to reproduce, and the impact you expect.
+Report it privately through GitHub's private vulnerability reporting:
+
+- Open a draft advisory: <https://github.com/headgate-hq/headgate/security/advisories/new>
+- Or go to **Security → Report a vulnerability** on <https://github.com/headgate-hq/headgate>.
+
+GitHub's guide to the process: <https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing-information-about-vulnerabilities/privately-reporting-a-security-vulnerability>.
+
+If you cannot use GitHub, contact the project lead listed in [MAINTAINERS.md](MAINTAINERS.md) through their GitHub profile and ask for a private channel; do not include vulnerability details in that first message.
+
+Please include the affected component and version or commit, steps to reproduce, and the impact you expect.
 
 ## What to expect
 
@@ -22,7 +30,17 @@ Please include the affected component, steps to reproduce, and the impact you ex
 | Fix for critical / high | 14 / 30 days |
 | Fix for medium / low | 60 / 90 days |
 
-We will coordinate disclosure with you and credit you unless you prefer otherwise.
+## Disclosure process
+
+We follow coordinated vulnerability disclosure:
+
+1. You report the issue privately as described above.
+2. We acknowledge the report, confirm the vulnerability and assess its severity (CVSS) within the targets above.
+3. We develop and test a fix in a private fork linked to the advisory, and keep you informed of progress.
+4. We agree a disclosure date with you, by default no later than 90 days after the report, or earlier once a fix is released.
+5. We release the fix, publish a GitHub Security Advisory at <https://github.com/headgate-hq/headgate/security/advisories>, and request a CVE when applicable.
+
+We credit reporters in the advisory unless they prefer to stay anonymous. If a vulnerability is already being exploited publicly, we may disclose sooner to protect users.
 
 ## Scope
 
