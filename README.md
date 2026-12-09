@@ -26,6 +26,7 @@ Agents can already investigate an outage in seconds. But an agent that reads att
 - [Technical specification (ES)](docs/es/especificacion.md)
 - [Secure development from day 0 (ES)](docs/es/desarrollo-seguro.md)
 - [Workflow: branches, PRs and commits (ES)](docs/es/flujo-de-trabajo.md)
+- [Sprint plan (ES)](docs/es/sprints.md)
 
 ## Security
 
