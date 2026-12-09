@@ -21,10 +21,10 @@ jobs:
         with:
           script: |
             const title = context.payload.pull_request.title;
-            const re = /^(feat|fix|docs|chore|ci|refactor|test|perf|build|security|revert)(\([a-z0-9-]+\))?!?: .{3,72}$/;
-            if (!re.test(title)) {
+            const re = /^(feat|fix|docs|chore|ci|refactor|test|perf|build|security|revert)(\([a-z0-9-]+\))?!?: \S.{2,}$/;
+            if (!re.test(title) || title.length > 72) {
               core.setFailed(
                 `PR title "${title}" must follow Conventional Commits, e.g. "feat(gateway): resolve opaque refs" ` +
-                `(types: feat, fix, docs, chore, ci, refactor, test, perf, build, security, revert; max 72 chars after the colon).`
+                `(types: feat, fix, docs, chore, ci, refactor, test, perf, build, security, revert; max 72 characters in total).`
               );
             }

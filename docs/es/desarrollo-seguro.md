@@ -447,6 +447,8 @@ El threat model versionado en `docs/threat-model.md` debe seguir actores, activo
 
 Exigir revisión del dueño de componente y una segunda persona para cambios en `internal/policy/`, `internal/approval/`, `internal/provenance/`, `internal/audit/`, `operator/`, `migrations/` y workflows. Configurar el número de aprobaciones en GitHub; CODEOWNERS solo no garantiza dos aprobaciones.
 
+**Arranque con un solo mantenedor:** mientras la organización tenga un único miembro, el ruleset de `main` permite que un administrador integre un PR sin segunda aprobación (bypass en modo *pull request*; los checks, la firma y el historial lineal se siguen exigiendo). La excepción se elimina, y `required_approving_review_count` sube a 2 para las rutas críticas mediante un ruleset por ruta, en cuanto se unan los demás integrantes. Ver `GOVERNANCE.md`.
+
 El Security Champion rota semanalmente entre las cuatro personas y revisa alertas, nuevas dependencias, excepciones y threat model. Registrar decisiones de seguridad relevantes en `docs/adr/` con contexto, opciones, decisión, supuestos y pruebas previstas.
 
 ## 10. Vulnerabilidades y excepciones

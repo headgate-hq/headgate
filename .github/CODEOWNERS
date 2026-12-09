@@ -1,5 +1,7 @@
 # Code owners: a review from the owner of the area is required on main.
-# Replace/extend with the team members' handles when they join (see docs/es/desarrollo-seguro.md).
+# Bootstrap: a single maintainer owns everything until the area owners join (see GOVERNANCE.md).
+# Then: /internal/mcp/ /internal/provenance/ @headgate-hq/gateway, /internal/policy/ /internal/approval/ /operator/ @headgate-hq/policy,
+# /deploy/ /agent/ @headgate-hq/platform, /eval/ /loadtest/ /data/ /internal/audit/ @headgate-hq/evaluation.
 *                @keylorpineda
 /.github/        @keylorpineda
 /docs/           @keylorpineda
