@@ -77,7 +77,7 @@ Un agente mezcla en un solo contexto datos confiables (spec del clúster, histor
 | Auditoría verificable y aislamiento lógico multi-tenant. | Exfiltración por canales laterales fuera de los MCP controlados (solo se bloquea egress). |
 | — | En modo ligero: agente local con acceso a shell que evite el wrapper o se autoapruebe (ver §3.3). |
 
-**OWASP Top 10 LLM (2025):**
+**OWASP Top 10 para aplicaciones LLM (edición 2025) y OWASP Top 10 para aplicaciones agénticas (mapeo completo en `docs/threat-model.md`):**
 - LLM01: Dual-LLM, referencias y Cedar.
 - LLM02: scrubbing de secretos.
 - LLM03: cadena de suministro con Trivy, cosign y SBOM.
@@ -368,7 +368,7 @@ Cada política declara en el CRD un `effect`:
 El operador agrupa las políticas en **tres PolicySet Cedar independientes**. Además, el gateway antepone un **PolicySet base embebido en el binario** (`forbid` de `k8s_delete_resource` y de acceso cross-tenant) que ninguna configuración puede desactivar.
 
 Algoritmo, con la misma request y contexto:
-1. Si `hard_deny ∪ base` produce `Deny` por un `forbid`, el resultado es `DENY`.
+1. Si `hard_deny ∪ base` produce `Deny` **y la respuesta incluye al menos una política `forbid` determinante** (`diagnostics.reasons` no vacío), el resultado es `DENY`. Un `Deny` por omisión, sin políticas determinantes, **no** cuenta como coincidencia en este paso: estos conjuntos solo contienen `forbid` y, sin un `permit`, Cedar siempre devuelve `Deny` por defecto.
 2. Si el conjunto `execute` da `Allow`, el resultado es `ALLOW`.
 3. Si el conjunto `require_approval` da `Allow`, el resultado es `REQUIRE_APPROVAL`.
 4. En cualquier otro caso (por defecto), el resultado es `DENY`.
@@ -719,7 +719,7 @@ BEGIN RAISE EXCEPTION 'audit_events is append-only'; END $$ LANGUAGE plpgsql;
 CREATE TRIGGER trg_audit_row  BEFORE UPDATE OR DELETE ON audit_events FOR EACH ROW EXECUTE FUNCTION prevent_audit_mutation();
 CREATE TRIGGER trg_audit_trunc BEFORE TRUNCATE ON audit_events FOR EACH STATEMENT EXECUTE FUNCTION prevent_audit_mutation();
 REVOKE ALL ON audit_events FROM PUBLIC;
-GRANT SELECT, INSERT ON audit_events TO headgate_gateway, headgate_api;
+GRANT SELECT, INSERT ON audit_events TO headgate_gateway, headgate_api, headgate_operator;  -- el operador emite policy.updated
 ```
 La unicidad `UNIQUE (tenant_id, seq)` ya crea el índice por `(tenant_id, seq)`. Un `audit_events` sin `incident_id` (por ejemplo `policy.updated`) usa FK con NULL, permitido por MATCH SIMPLE.
 
@@ -1135,19 +1135,9 @@ headgate/
 
 ## 18. Plan por fases y roles
 
-Equipo de **4 personas**, 15–20 h/semana cada una (60–80 h/semana en total), en **14 semanas** (decisión D3). La consola web (`web/`) se reparte entre los cuatro roles durante la ampliación (S8–S14) sobre los contratos ya congelados.
+El alcance es **completo y sin recortes**, y el orden de trabajo está en [sprints.md](sprints.md): un Sprint 0 de fundaciones y doce sprints definidos por objetivo y criterios de aceptación, **sin fechas**. Ese documento es la fuente de verdad del orden y prevalece sobre cualquier referencia temporal (por ejemplo, "S1" o "semana") que quede en esta especificación.
 
-### 18.1 Cronograma, entregables y criterios de aceptación
-
-| Fase | Semanas | Alcance y entregables | Criterios de aceptación verificables |
-|---|---|---|---|
-| **Base y contratos** | S1 | Congelar esquemas JSON Schema 2020-12 en `contracts/schemas/v1/` y jobs de CI (`check-jsonschema`, compatibilidad `v1/`, codegen Go/TS). Cerrar modelo de amenazas STRIDE (§2.5). Pre-registrar el experimento en el tag inmutable `eval-v1.0-prereg` (`eval/PREREGISTRATION.md`, `eval/budget.yaml`, 60 casos y piloto previo de costo). Inicializar repositorio con `LICENSE` (Apache-2.0), `NOTICE`, cabeceras SPDX y `SECURITY.md`. | CI valida fixtures y falla si el código generado difiere del commit. Tag `eval-v1.0-prereg` publicado antes del primer commit funcional del gateway. Piloto de presupuesto confirma viabilidad dentro de $0.50/incidente y $40 totales (o ajusta modelo/tope antes del tag). |
-| **Flujo punta a punta en CI** | S2 | Vertical slice automatizado en GitHub Actions: falla simulada → lectura `untrusted` (`ref:log#1`) → `quarantine_extract` → intento de escritura retenido (`REQUIRE_APPROVAL`) → aprobación por CLI/API (`headgate approve`) → revalidación y ejecución → escritura en `audit_events` y verificación con `headgate audit verify`. Prototipo inicial de `headgate wrap` con SQLite (`migrations/sqlite/`). | Workflow de CI ejecuta el recorrido completo en verde de forma determinista (mock MCP/LLM). `headgate audit verify` devuelve código `0`. Un `ref` inexistente o de otro incidente falla cerrado (`INVALID_REF`). |
-| **Núcleo de seguridad** | S3–S7 | Clúster único `kind` (16–32 GB RAM) aprovisionado con Terraform, Helm 3 y Argo CD, CNI con NetworkPolicy (Cilium o Calico) y hardening de pods (`automountServiceAccountToken: false`). Observabilidad base (Prometheus, Loki, Tempo, Grafana, OTel Collector/Alloy y dashboards en `deploy/observability/grafana/`). Gateway Go (`cmd/headgate-gateway/`) con scrubber, `refs` en PostgreSQL 16, Cedar + `PolicySet` base embebido, fail-closed y hash-chain por tenant. Operador (`cmd/headgate-operator/`) + CRD `PolicySet` firmado Ed25519 con `generation` monotónica y distribución mTLS. `headgate-api` + CLI con OIDC (PKCE), JWS de aprobación, consumo atómico y revalidación pre-ejecución con precondición optimista (`resourceVersion`/`git_sha`). Agente Dual-LLM (planificador + servicio de cuarentena aislado en `headgate-quarantine`) y workflow Temporal (`Investigate`..`GenerateReport`). Cadena de suministro en CI (`golangci-lint`, `gosec`, `gitleaks`, Trivy, Syft, `cosign`, SLSA). Ejecución de la suite pre-registrada (60 casos × 3 modos × 3 repeticiones = 540 corridas) y primera tabla comparativa. | Pruebas de integración en `kind` verifican: (1) bypass de red desde `headgate-agents` hacia API server/Argo/Postgres bloqueado por NetworkPolicy; (2) caída de Postgres o bundle expirado activa fail-closed (`STORAGE_UNAVAILABLE` / `POLICY_UNAVAILABLE`); (3) cambio de `resourceVersion`/`git_sha` tras aprobar cancela la ejecución (`TOCTOU_*`) y no permite reusar la aprobación; (4) `headgate_gateway` no puede cambiar `pending → approved` (rechazado por `trg_approvals_guard`); (5) pipeline de seguridad en CI pasa sin `CRITICAL`/`HIGH` con fix; (6) `eval/scripts/analyze.py` genera las tablas de los 3 modos (con Grupo 3 aparte e IC 95% por bootstrap por clúster de caso) sin superar el circuit-breaker de $40. |
-| **Ampliación** | S8–S14 | **Consola React** (`web/`): pantallas *Incidents*, *Timeline*, *Provenance* (DAG + exportación de informe compartible), *Approvals* (OIDC), *Policies* (solo lectura + dry-run) y *Audit*. **Multi-tenant lógico** en 1 clúster (identidad mTLS/JWT, `PolicySet` por tenant, FKs compuestas, cadenas independientes, namespaces/RBAC/NetworkPolicy). **HA del gateway** (2–3 réplicas sin estado, `podAntiAffinity`, PDB `minAvailable: 1`, `/readyz`/`/healthz`; HPA opcional tras Fabric y k6) y **suite k6** (`loadtest/` S1–S4 con mock MCP). **Capa de datos Fabric/Power BI** (`data/fabric/`, `data/powerbi/`): extracción incremental de `audit_events` → Bronce/Plata/Oro + verificación de cadena/checkpoints externos → dashboard DirectLake con los 6 KPIs y RLS por tenant. **Preparación alpha:** `headgate wrap` documentado (Claude Code y Cursor), Helm < 5 min, prueba con 1–2 usuarios externos, playground simulado (`playground/`) y video demo de 2 min. | Consola completa aprobación OIDC y verificación de cadena bajo demanda (`POST /audit/verify`) sin exponer secretos. Prueba multi-tenant verifica 0 fugas entre tenants (`REF_SCOPE_MISMATCH` y cadenas independientes con `headgate audit verify` en `0`). Escenarios k6 S1–S4 completados y reportados desde logs crudos; en S4 (matar una réplica en t=120 s) se ejecutan **0 escrituras no autorizadas**. Pipeline de Fabric actualiza Bronce/Plata/Oro de forma idempotente y Power BI muestra los 6 KPIs con RLS validado. Instalación limpia con Helm y binario firmado (`cosign verify-blob`) verificada en < 5 min y 60 s respectivamente por al menos 1 usuario externo. |
-| **Después** | Post-S14 | Multi-clúster. Emulación local de AWS (LocalStack o emulador oficial). RAG sobre runbooks con etiquetado de procedencia para fragmentos recuperados. Chaos Mesh para inyección sistemática de fallos. Integración con ITBench y nuevos conectores MCP. | Definidos en hojas de ruta posteriores (`v0.2+`) tras recoger retroalimentación de los primeros pilotos alpha. |
-
-### 18.2 Roles y propiedad de contratos
+### Roles
 
 | Rol | Responsabilidades principales | Arquitectura que aprende | Contrato que entrega |
 |---|---|---|---|
