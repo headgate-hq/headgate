@@ -1,6 +1,9 @@
-<p align="center"><img src="docs/assets/logo-mark.png" alt="Headgate" width="120"></p>
-
-<h1 align="center">Headgate</h1>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/headgate-horizontal-dark.svg">
+    <img src="docs/assets/brand/headgate-horizontal-light.svg" alt="Headgate" width="320">
+  </picture>
+</p>
 
 **Argument-level provenance gateway for AI agents.**
 
