@@ -1,0 +1,39 @@
+area/gateway:
+  - changed-files:
+      - any-glob-to-any-file: ["internal/mcp/**", "internal/provenance/**", "cmd/headgate-gateway/**"]
+area/policy:
+  - changed-files:
+      - any-glob-to-any-file: ["internal/policy/**", "policies/**"]
+area/approvals:
+  - changed-files:
+      - any-glob-to-any-file: ["internal/approval/**", "cmd/headgate-api/**"]
+area/operator:
+  - changed-files:
+      - any-glob-to-any-file: ["operator/**", "cmd/headgate-operator/**"]
+area/agent:
+  - changed-files:
+      - any-glob-to-any-file: ["agent/**"]
+area/platform:
+  - changed-files:
+      - any-glob-to-any-file: ["deploy/**"]
+area/evaluation:
+  - changed-files:
+      - any-glob-to-any-file: ["eval/**", "loadtest/**"]
+area/data:
+  - changed-files:
+      - any-glob-to-any-file: ["data/**", "internal/audit/**"]
+area/console:
+  - changed-files:
+      - any-glob-to-any-file: ["web/**"]
+area/cli:
+  - changed-files:
+      - any-glob-to-any-file: ["cmd/headgate/**"]
+type/docs:
+  - changed-files:
+      - any-glob-to-any-file: ["docs/**", "*.md"]
+type/chore:
+  - changed-files:
+      - any-glob-to-any-file: [".github/**"]
+security-review:
+  - changed-files:
+      - any-glob-to-any-file: ["internal/policy/**", "internal/approval/**", "internal/provenance/**", "operator/**", "deploy/**/networkpolicy*", ".github/workflows/**"]
