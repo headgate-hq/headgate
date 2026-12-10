@@ -13,6 +13,11 @@ The detailed actors, assets, trust assumptions, and per-component STRIDE analysi
 5. **Approver to API.** Human approvals authenticated with OIDC and bound to the exact action.
 6. **CI and supply chain.** Workflows, dependencies, and images that produce what runs.
 
+## Known limits
+
+- **Control-flow injection.** Provenance tracks where each *value* came from. It does not fully prevent untrusted text from influencing *which* trusted value the planner selects, or which tool it calls. Headgate mitigates this by requiring approval for high-risk actions regardless of provenance, and the evaluation reports these cases separately instead of hiding them.
+- **Free text.** Provenance is not tracked through arbitrary free-text arguments; critical arguments must be typed references.
+
 ## OWASP Top 10 for LLM Applications (2025)
 
 | Risk | Headgate control |
@@ -47,4 +52,5 @@ The detailed actors, assets, trust assumptions, and per-component STRIDE analysi
 
 | Change | Pull request | Boundaries affected |
 |---|---|---|
-| Initial threat model and standards mapping | Week-0 remediation | All |
+| Initial threat model and standards mapping | [#3](https://github.com/headgate-hq/headgate/pull/3) | All |
+| Declare the control-flow injection limit | Credibility pass | 1, 2 |

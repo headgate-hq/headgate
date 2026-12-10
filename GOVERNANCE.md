@@ -21,7 +21,7 @@ While the organization has a single member, an administrator may merge a pull re
 
 ## Security response
 
-Vulnerability reports follow [SECURITY.md](SECURITY.md). Maintainers coordinate fixes and disclosure; the weekly security champion rotation is described in [`docs/es/desarrollo-seguro.md`](docs/es/desarrollo-seguro.md).
+Vulnerability reports follow [SECURITY.md](SECURITY.md). Maintainers coordinate fixes and disclosure. Once the team has more than one member, a weekly security champion rotation starts, as described in [`docs/es/desarrollo-seguro.md`](docs/es/desarrollo-seguro.md).
 
 ## Changes to this document
 
