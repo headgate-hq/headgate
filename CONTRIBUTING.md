@@ -4,7 +4,7 @@ Headgate is developed secure-by-default from the first commit. The full process 
 
 ## Before your first commit
 
-1. **Enable 2FA** on your GitHub account (required by the organization).
+1. **Enable 2FA** on your GitHub account. The organization will require it for every member before the first teammate is invited.
 2. **Sign your commits.** `main` only accepts signed commits. The simplest option is SSH signing:
 
    ```bash
@@ -20,7 +20,7 @@ Headgate is developed secure-by-default from the first commit. The full process 
 
 - Branch from `main` (`feat/…`, `fix/…`, `docs/…`), open a pull request, and fill in the template.
 - `main` requires: a pull request, an approving review (including the code owner for the area), passing checks, resolved conversations, linear history, and signed commits.
-- Changes to `internal/policy`, `internal/approval`, `internal/provenance`, or `operator/` need a security-focused review and an update to the threat model when they move a trust boundary.
+- Once the code exists, changes to the planned `internal/policy`, `internal/approval`, `internal/provenance`, and `operator/` components need a security-focused review and an update to the threat model when they move a trust boundary.
 
 ## Definition of done
 

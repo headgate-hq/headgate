@@ -44,5 +44,5 @@ We credit reporters in the advisory unless they prefer to stay anonymous. If a v
 
 ## Scope
 
-In scope: the gateway, policy engine, approval flow, operator, CLI, and the published container images and Helm charts.
+In scope today: this repository's design documents, threat model, and CI workflows. As each component is released, the scope grows to include it: the gateway, policy engine, approval flow, operator, CLI, and the published container images and Helm charts.
 Out of scope: denial of service through resource exhaustion on a local development setup, and issues in third-party dependencies that are already publicly known (please report those upstream).
