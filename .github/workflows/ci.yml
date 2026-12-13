@@ -34,12 +34,18 @@ jobs:
           set -euo pipefail
           base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
           tarball="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          cd "$RUNNER_TEMP"
           curl -sSfL -o "$tarball" "$base/$tarball"
           # Expected hash pinned in the repo, not fetched from the same release.
           echo "${GITLEAKS_SHA256}  ${tarball}" | sha256sum -c -
           tar -xzf "$tarball" gitleaks
       - name: Scan full history
-        run: ./gitleaks git --redact --verbose --exit-code 1 .
+        run: |
+          set -euo pipefail
+          # A pull request must not be able to weaken its own scan: ignore any
+          # gitleaks config or allowlist it adds and use the built-in rules.
+          rm -f .gitleaks.toml .gitleaksignore
+          "$RUNNER_TEMP/gitleaks" git --redact --verbose --exit-code 1 .
 
   workflows:
     name: workflows (actionlint)
