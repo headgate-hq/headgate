@@ -19,7 +19,7 @@
 
 ## Headgate in 90 seconds
 
-<!-- VIDEO: in the GitHub web editor, put the cursor on the empty line below, drag headgate-launch-v8-github.mp4 there, then delete this comment. -->
+https://github.com/user-attachments/assets/befb73f5-3dd8-4aa9-ba71-46e85bb5a763
 
 The film shows the planned design, with sound and English subtitles. The terminal output in it illustrates the intended behavior; there is no runnable release yet.
 
