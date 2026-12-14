@@ -17,6 +17,12 @@
 
 > **Status: pre-alpha, design phase.** There is no runnable code yet. The specification, threat model, and evaluation protocol are public from day one; the first runnable release is planned at the end of Sprint 1 (see [Roadmap](#roadmap)).
 
+## Headgate in 90 seconds
+
+https://github.com/user-attachments/assets/befb73f5-3dd8-4aa9-ba71-46e85bb5a763
+
+The film shows the planned design, with sound and English subtitles. The terminal output in it illustrates the intended behavior; there is no runnable release yet.
+
 ## The problem in one example
 
 An AI agent is investigating an outage. It reads the service logs, and one log line was planted by an attacker:
