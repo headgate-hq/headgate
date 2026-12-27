@@ -9,4 +9,13 @@ updates:
         patterns: ["*"]
     commit-message:
       prefix: "ci"
-# Add gomod, pip, npm, docker and terraform entries as those components land.
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      go:
+        patterns: ["*"]
+    commit-message:
+      prefix: "build"
+# Add pip, npm, docker and terraform entries as those components land.
