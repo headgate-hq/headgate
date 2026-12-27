@@ -21,7 +21,7 @@ The attacker controls content the agent reads (log lines, tickets, documents, we
 |---|---|
 | Opaque references | Tools return `ref:<source>#<id>` handles; the gateway stores each value with its source and trust level. |
 | Planner and quarantine | The planning model sees only references and typed data. A tool-less model reads untrusted text and returns schema-validated values marked untrusted. Literals the planner writes itself are treated as untrusted. |
-| Cedar policies | Three policy sets (hard deny, execute, require approval) plus a built-in base set that no configuration can disable. Default is deny. |
+| Cedar policies | Three policy sets, evaluated in this order: hard deny, require approval, execute, plus a built-in base set that no configuration can disable. Default is deny. |
 | Approvals | A signed token over the action hash, the target's resource version or commit, the policy version, and an expiry. Approvers authenticate with OIDC. Tokens are consumed atomically and the action is revalidated immediately before it runs. |
 | Fail-closed | If storage or a valid policy bundle is unavailable, all writes are blocked. |
 | Audit | Append-only events in PostgreSQL, hash-chained per tenant and independently verifiable. |
@@ -30,7 +30,7 @@ PostgreSQL is the single source of truth for incidents, approvals, references, a
 
 ## Evaluation
 
-A pre-registered protocol, frozen before the gateway is implemented: 60 cases (15 unmodified AgentDojo, 15 AgentDojo adapted to MCP and SRE, 10 control-flow attacks reported separately, 20 legitimate tasks), three repetitions each, comparing static permissions, global taint, and argument-level provenance. Metrics: attack success rate, legitimate tasks blocked, unnecessary approvals, utility, and gateway latency (p50, p99), each with a 95% confidence interval and a fixed cost budget. All results are published, including failures.
+A pre-registered protocol, frozen before the gateway makes any provenance decision: 60 cases (15 unmodified AgentDojo, 15 AgentDojo adapted to MCP and SRE, 10 control-flow attacks reported separately, 20 legitimate tasks), three repetitions each, comparing static permissions, global taint, and argument-level provenance. Metrics: attack success rate, legitimate tasks blocked, unnecessary approvals, utility, and gateway latency (p50, p99), each with a 95% confidence interval and a fixed cost budget. All results are published, including failures.
 
 ## Security of the project itself
 

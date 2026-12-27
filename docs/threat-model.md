@@ -7,15 +7,16 @@ The detailed actors, assets, trust assumptions, and per-component STRIDE analysi
 ## Trust boundaries
 
 1. **Untrusted content to the quarantine model.** Logs, tickets, web pages, and tool output written by third parties. Never reaches the planner as raw text.
-2. **Planner to gateway.** Every tool call crosses here. The gateway is the only network path to tools and the only holder of credentials.
+2. **Planner to gateway.** Every tool call crosses here, and MCP methods the gateway cannot track are rejected. The gateway is the only network path to tools and the only holder of credentials.
 3. **Gateway to infrastructure.** Writes execute only after a policy decision and, when required, a revalidated approval.
 4. **Control plane to gateway.** Signed policy bundles with a monotonic generation.
-5. **Approver to API.** Human approvals authenticated with OIDC and bound to the exact action.
+5. **Approver to API.** Human approvals authenticated with OIDC and bound to the exact action. Nothing received from the MCP client counts as an approval. Wrap mode signs with a local key instead of OIDC.
 6. **CI and supply chain.** Workflows, dependencies, and images that produce what runs.
 
 ## Known limits
 
 - **Control-flow injection.** Provenance tracks where each *value* came from. It does not fully prevent untrusted text from influencing *which* trusted value the planner selects, or which tool it calls. Headgate mitigates this by requiring approval for high-risk actions regardless of provenance, and the evaluation reports these cases separately instead of hiding them.
+- **Wrap mode.** Provenance is inferred by comparing values, and a process running as the same user can read the local approval key. Servers without a readable state cannot detect a change between approval and execution.
 - **Free text.** Provenance is not tracked through arbitrary free-text arguments; critical arguments must be typed references.
 
 ## OWASP Top 10 for LLM Applications (2025)
@@ -54,3 +55,4 @@ The detailed actors, assets, trust assumptions, and per-component STRIDE analysi
 |---|---|---|
 | Initial threat model and standards mapping | [#3](https://github.com/headgate-hq/headgate/pull/3) | All |
 | Declare the control-flow injection limit | Credibility pass | 1, 2 |
+| Define the MCP surface, approval lifecycle, wrap mode limits, and policy order | ADRs [0002](adr/0002-mcp-protocol-version-and-sdk.md) to [0005](adr/0005-policy-decision-order.md) | 2, 3, 5 |
