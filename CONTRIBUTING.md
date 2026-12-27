@@ -16,6 +16,19 @@ Headgate is developed secure-by-default from the first commit. The full process 
    Then add the same public key on GitHub as a **Signing key** (Settings → SSH and GPG keys → New SSH key → Key type: Signing Key).
 3. Never commit secrets. Push protection blocks known secret formats, but it is a last line of defense, not the first.
 
+## Building and testing
+
+You need the Go version in `go.mod` (the Go command downloads it for you) and GNU Make.
+
+```bash
+make build         # binaries in bin/
+make -j4 check     # everything CI runs on Go code
+```
+
+The tests use the race detector, which needs a 64-bit C compiler. Without one, run `make check RACE=` and let CI cover it.
+
+Every source file starts with `SPDX-License-Identifier: Apache-2.0`.
+
 ## Workflow
 
 - Branch from `main` (`feat/…`, `fix/…`, `docs/…`), open a pull request, and fill in the template.
