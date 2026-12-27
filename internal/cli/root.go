@@ -13,7 +13,7 @@ const unknownVersion = "unknown"
 
 // NewRootCommand returns the headgate command with all its subcommands.
 func NewRootCommand() *cobra.Command {
-	return &cobra.Command{
+	root := &cobra.Command{
 		Use:           "headgate",
 		Short:         "Check where every tool-call argument came from before it runs",
 		Version:       buildVersion(),
@@ -24,6 +24,8 @@ func NewRootCommand() *cobra.Command {
 			return cmd.Help()
 		},
 	}
+	root.AddCommand(newWrapCommand())
+	return root
 }
 
 // buildVersion returns the module version that the Go toolchain embeds.
