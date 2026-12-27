@@ -98,13 +98,6 @@
         }
       }
     },
-    "decimal number": {
-      "set": {
-        "payload": {
-          "cost": 0.1
-        }
-      }
-    },
     "NUL in text": {
       "set": {
         "payload": {
@@ -194,5 +187,15 @@
         "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000\n"
       }
     }
+  },
+  "malformed": {
+    "decimal number": "{\"cost\":0.1}",
+    "repeated key": "{\"n\":1,\"n\":2}",
+    "decimal that rounds to an integer": "{\"n\":1.00000000000000001}",
+    "integer with a decimal point": "{\"n\":1.0}",
+    "exponent": "{\"n\":1e3}",
+    "not a number": "{\"n\":NaN}",
+    "unpaired surrogate": "{\"s\":\"\\ud800\"}",
+    "unpaired surrogate in a key": "{\"\\udc00\":1}"
   }
 }

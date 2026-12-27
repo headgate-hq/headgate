@@ -4,6 +4,7 @@
 Usage: check_contracts.py <contracts directory> [<published contracts directory>]
 """
 
+import contextlib
 import hashlib
 import json
 import sys
@@ -22,20 +23,36 @@ NAMED_SCHEMAS = {"$defs", "properties"}
 Json = Any
 
 
-def load(path: Path) -> Json:
-    """Read JSON and reject repeated keys, which parsers resolve differently."""
+def parse(text: str) -> Json:
+    """Decode JSON, and reject what decoders do not all read in the same way.
+
+    Every program that writes or verifies audit events needs these rules.
+    """
 
     def unique(pairs: list[tuple[str, Json]]) -> dict[str, Json]:
         result = dict(pairs)
         if len(result) != len(pairs):
-            raise ValueError(f"{path}: repeated key")
+            raise ValueError("repeated key")
         return result
 
-    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique)
+    def reject_number(literal: str) -> Json:
+        raise ValueError(f"number that is not written as an integer: {literal}")
+
+    value = json.loads(text, object_pairs_hook=unique, parse_float=reject_number, parse_constant=reject_number)
+    json.dumps(value, ensure_ascii=False).encode()  # Fails on an unpaired surrogate.
+    return value
+
+
+def load(path: Path) -> Json:
+    """Read a JSON file."""
+    return parse(path.read_text(encoding="utf-8"))
 
 
 def check_fixtures(schema: Json, cases: Json) -> list[str]:
-    """Valid events must pass. Each invalid case changes the first valid event."""
+    """Valid events must pass. Each invalid case changes the first valid event.
+
+    Malformed cases are texts that must not decode.
+    """
     validator = Draft202012Validator(schema)
     errors = [
         f"valid case {name!r}: {error.message}"
@@ -49,6 +66,10 @@ def check_fixtures(schema: Json, cases: Json) -> list[str]:
         }
         if validator.is_valid(event):
             errors.append(f"invalid case {name!r} was accepted")
+    for name, text in cases["malformed"].items():
+        with contextlib.suppress(ValueError):
+            parse(text)
+            errors.append(f"malformed case {name!r} was accepted")
     return errors
 
 
@@ -72,23 +93,21 @@ def check_audit_chain(schema: Json, links: list[Json]) -> list[str]:
 
 
 def incompatibilities(old: Json, new: Json, path: str = "") -> list[str]:
-    """List what changed in a published schema, except safe additions.
+    """List what changed in a published schema.
 
-    Safe additions are annotations, definitions, and optional properties of an
-    object that is open. Producers and consumers of v1 must keep working.
+    Only annotations may change, and only definitions may be added. Even a new
+    optional property rejects data that an open object accepted before.
     """
     if not (isinstance(old, dict) and isinstance(new, dict)):
-        return [] if old == new else [f"{path or '/'}: changed"]
+        # Compare the text, because Python treats 1 and True as equal.
+        return [] if json.dumps(old, sort_keys=True) == json.dumps(new, sort_keys=True) else [f"{path or '/'}: changed"]
 
-    names = path.rsplit("/", 1)[-1] in NAMED_SCHEMAS
-    if not names:
+    keyword = path.rsplit("/", 1)[-1]
+    if keyword not in NAMED_SCHEMAS:
         old, new = ({key: value for key, value in schema.items() if key not in ANNOTATIONS} for schema in (old, new))
     errors = [f"{path}/{key}: removed" for key in old if key not in new]
-    if not names:
+    if keyword != "$defs":
         errors += [f"{path}/{key}: added" for key in new if key not in old and key != "$defs"]
-    if old.get("additionalProperties") is False:
-        added = new.get("properties", {}).keys() - old.get("properties", {}).keys()
-        errors += [f"{path}/properties/{key}: added to a closed object" for key in sorted(added)]
     for key in old.keys() & new.keys():
         errors += incompatibilities(old[key], new[key], f"{path}/{key}")
     return sorted(errors)

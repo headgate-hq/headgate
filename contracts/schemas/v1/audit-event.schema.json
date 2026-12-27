@@ -72,7 +72,7 @@
       "additionalProperties": { "$ref": "#/$defs/value" }
     },
     "value": {
-      "description": "RFC 8785 writes numbers as doubles, so two large integers can share one hash. Only integers that a double holds exactly are allowed. Any other number goes as text.",
+      "description": "RFC 8785 writes numbers as doubles, so two large integers can share one hash. Only integers that a double holds exactly are allowed. Any other number goes as text. A schema cannot see how a number is written, so programs must also reject repeated keys, numbers with a point or an exponent, and unpaired surrogates.",
       "anyOf": [
         { "$ref": "#/$defs/text" },
         { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },

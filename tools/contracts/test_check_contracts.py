@@ -53,12 +53,14 @@ class ContractsTest(unittest.TestCase):
         cases = check_contracts.load(CONTRACTS / "fixtures/v1/audit-event.json")
         cases["valid"]["broken"] = cases["valid"]["every field"] | {"seq": 0}
         cases["invalid"]["harmless"] = {"set": {"seq": 9}}
+        cases["malformed"]["correct"] = "{}"
         self.write("fixtures/v1/audit-event.json", cases)
 
         code, output = self.run_main(self.copy)
         self.assertEqual(code, 1)
         self.assertIn("valid case 'broken'", output)
         self.assertIn("invalid case 'harmless' was accepted", output)
+        self.assertIn("malformed case 'correct' was accepted", output)
 
     def test_detects_every_change_in_the_chain(self) -> None:
         links = check_contracts.load(CONTRACTS / CHAIN_FILE)
@@ -99,28 +101,22 @@ class ContractsTest(unittest.TestCase):
 
 class IncompatibilitiesTest(unittest.TestCase):
     def test_rules(self) -> None:
-        closed = {"additionalProperties": False, "properties": {"a": {"type": "string"}}}
-        opened = {"properties": {"a": {"type": "string"}}}
-        both = {"a": {"type": "string"}, "b": {}}
+        schema = {"properties": {"a": {"type": "string"}}}
         cases = {
-            "same": (closed, closed, []),
-            "description": (opened, opened | {"description": "x"}, []),
-            "definition": (opened, opened | {"$defs": {"x": {}}}, []),
-            "optional property": (opened, opened | {"properties": both}, []),
-            "property in a closed object": (
-                closed,
-                closed | {"properties": both},
-                ["/properties/b: added to a closed object"],
-            ),
-            "removed property": (opened, {"properties": {}}, ["/properties/a: removed"]),
+            "same": (schema, schema, []),
+            "description": (schema, schema | {"description": "x"}, []),
+            "first definition": (schema, schema | {"$defs": {"x": {}}}, []),
+            "another definition": ({"$defs": {"x": {}}}, {"$defs": {"x": {}, "y": {}}}, []),
+            "optional property": (schema, {"properties": schema["properties"] | {"b": {}}}, ["/properties/b: added"]),
+            "removed property": (schema, {"properties": {}}, ["/properties/a: removed"]),
             "property named like an annotation": (
                 {"properties": {"title": {}}},
                 {"properties": {}},
                 ["/properties/title: removed"],
             ),
-            "new restriction": (opened, opened | {"required": ["a"]}, ["/required: added"]),
-            "less strict": (closed, opened, ["/additionalProperties: removed"]),
-            "schema replaced by a boolean": (opened, True, ["/: changed"]),
+            "new restriction": (schema, schema | {"required": ["a"]}, ["/required: added"]),
+            "number replaced by a boolean": ({"enum": [1]}, {"enum": [True]}, ["/enum: changed"]),
+            "schema replaced by a boolean": (schema, True, ["/: changed"]),
         }
         for name, (old, new, expected) in cases.items():
             with self.subTest(name):

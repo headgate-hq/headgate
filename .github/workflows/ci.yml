@@ -75,7 +75,7 @@ jobs:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -90,11 +90,12 @@ jobs:
           cd tools/contracts
           coverage run --branch --source=check_contracts -m unittest
           coverage report --fail-under=100 --show-missing
+      # The first parent is main before this change, in a pull request and in a push.
       - name: Check the contracts, and their compatibility with main
         run: |
           set -euo pipefail
           published="$RUNNER_TEMP/published"
-          git worktree add --detach "$published" origin/main
+          git worktree add --detach "$published" HEAD^1
           python tools/contracts/check_contracts.py contracts "$published/contracts"
 
   go-lint:
