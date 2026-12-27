@@ -17,6 +17,9 @@ import (
 	"github.com/headgate-hq/headgate/internal/simulator"
 )
 
+// allowedCall must run. It shows that the fuzz target can reach the simulator.
+const allowedCall = `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"k8s_get_pod_logs","arguments":{"namespace":"payments","pod":"p"},` + rawMeta + `}}`
+
 // exchange sends input to a proxy, waits until nothing more can happen, and
 // returns what the client received.
 func exchange(t *testing.T, input string, upstream mcp.Transport, allowed string) string {
@@ -44,6 +47,7 @@ func exchange(t *testing.T, input string, upstream mcp.Transport, allowed string
 
 // Whatever the client sends, only the allowed tool reaches the upstream server.
 func FuzzClientInput(f *testing.F) {
+	f.Add(allowedCall)
 	f.Add(rawToolCall)
 	f.Add(`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"argo_rollback","arguments":{"app_name":"a","target_revision":"b"},` + rawMeta + `}}`)
 	f.Add(`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"k8s_get_pod_logs","Name":"argo_rollback","arguments":{"app_name":"a","target_revision":"b"},` + rawMeta + `}}`)
@@ -60,6 +64,9 @@ func FuzzClientInput(f *testing.F) {
 			}
 			exchange(t, input, proxySide, simulator.ToolGetPodLogs)
 
+			if input == allowedCall && calls.Len() == 0 {
+				t.Error("the allowed tool did not run")
+			}
 			for call := range strings.Lines(calls.String()) {
 				if strings.TrimSpace(call) != simulator.CallPrefix+simulator.ToolGetPodLogs {
 					t.Errorf("an unlisted tool ran: %q", call)

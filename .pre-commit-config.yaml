@@ -1,0 +1,68 @@
+# The checks that CI runs, before the code leaves the computer.
+# Setup: pip install pre-commit==4.7.0 && pre-commit install
+# CI remains the gate, because a local hook can be skipped.
+minimum_pre_commit_version: "4.0.0"
+default_install_hook_types: [pre-commit, pre-push]
+default_stages: [pre-commit]
+
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e # frozen: v8.30.1
+    hooks:
+      - id: gitleaks
+  - repo: https://github.com/rhysd/actionlint
+    rev: 914e7df21a07ef503a81201c76d2b11c789d3fca # frozen: v1.7.12
+    hooks:
+      - id: actionlint
+  - repo: local
+    hooks:
+      - id: workflows
+        name: Check that GitHub can start the workflows
+        language: system
+        entry: bash scripts/check-workflows.sh
+        files: ^\.github/workflows/
+        pass_filenames: false
+      - id: spdx
+        name: Check SPDX headers
+        language: system
+        entry: bash scripts/check-spdx.sh
+        pass_filenames: false
+      - id: go-lint
+        name: Lint Go code
+        language: system
+        entry: bash scripts/go-tool.sh golangci-lint run
+        files: (\.go|^go\.(mod|sum)|^\.golangci\.yml)$
+        pass_filenames: false
+      - id: python-lint
+        name: Lint Python code
+        language: python
+        additional_dependencies: [ruff==0.17.8]
+        entry: ruff check
+        types: [python]
+      - id: python-format
+        name: Check the format of Python code
+        language: python
+        additional_dependencies: [ruff==0.17.8]
+        entry: ruff format --check
+        types: [python]
+      - id: contracts
+        name: Check the contracts
+        language: python
+        additional_dependencies: [jsonschema==4.26.0, rfc8785==0.1.4]
+        entry: python tools/contracts/check_contracts.py contracts
+        files: ^(contracts|tools/contracts)/
+        pass_filenames: false
+      - id: go-modules
+        name: Check go.mod and go.sum
+        language: system
+        entry: go mod tidy -diff
+        files: (\.go|^go\.(mod|sum))$
+        pass_filenames: false
+        stages: [pre-push]
+      - id: go-test
+        name: Test Go code, with full coverage
+        language: system
+        entry: bash scripts/check-coverage.sh
+        files: (\.go|^go\.(mod|sum)|^contracts/.*)$
+        pass_filenames: false
+        stages: [pre-push]

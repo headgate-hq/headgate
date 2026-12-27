@@ -1,6 +1,6 @@
 area/gateway:
   - changed-files:
-      - any-glob-to-any-file: ["internal/mcp/**", "internal/provenance/**", "cmd/headgate-gateway/**"]
+      - any-glob-to-any-file: ["internal/mcp/**", "internal/process/**", "internal/provenance/**", "cmd/headgate-gateway/**"]
 area/policy:
   - changed-files:
       - any-glob-to-any-file: ["internal/policy/**", "policies/**"]
@@ -18,22 +18,22 @@ area/platform:
       - any-glob-to-any-file: ["deploy/**"]
 area/evaluation:
   - changed-files:
-      - any-glob-to-any-file: ["eval/**", "loadtest/**"]
+      - any-glob-to-any-file: ["cmd/headgate-simulator/**", "eval/**", "internal/simulator/**", "loadtest/**"]
 area/data:
   - changed-files:
-      - any-glob-to-any-file: ["data/**", "internal/audit/**"]
+      - any-glob-to-any-file: ["contracts/**", "data/**", "internal/audit/**"]
 area/console:
   - changed-files:
       - any-glob-to-any-file: ["web/**"]
 area/cli:
   - changed-files:
-      - any-glob-to-any-file: ["cmd/headgate/**"]
+      - any-glob-to-any-file: ["cmd/headgate/**", "internal/cli/**"]
 type/docs:
   - changed-files:
       - any-glob-to-any-file: ["docs/**", "*.md"]
 type/chore:
   - changed-files:
-      - any-glob-to-any-file: [".github/**"]
+      - any-glob-to-any-file: [".github/**", ".pre-commit-config.yaml", "scripts/**", "tools/**"]
 security-review:
   - changed-files:
       - any-glob-to-any-file: ["internal/policy/**", "internal/approval/**", "internal/provenance/**", "operator/**", "deploy/**/networkpolicy*", ".github/workflows/**"]
