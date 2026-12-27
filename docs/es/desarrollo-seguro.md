@@ -323,22 +323,7 @@ terraform.tfvars
 
 Un `.gitignore` no impide subir un secreto que ya está rastreado: Gitleaks, Push protection y revisión siguen siendo necesarios. Para hooks locales se puede usar pre-commit con revisiones fijadas; la ejecución local es una comodidad, no un gate del servidor.
 
-Ejemplo válido de `.pre-commit-config.yaml` —usar la versión exacta publicada que se haya revisado—:
-
-```yaml
-repos:
-  - repo: https://github.com/gitleaks/gitleaks
-    rev: <VERSION_VERIFICADA>
-    hooks:
-      - id: gitleaks
-  - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: <VERSION_VERIFICADA>
-    hooks:
-      - id: detect-private-key
-      - id: check-merge-conflict
-      - id: check-yaml
-        args: [--allow-multiple-documents]
-```
+La configuración está en [`.pre-commit-config.yaml`](../../.pre-commit-config.yaml), con cada herramienta fijada por commit o por versión.
 
 CI usa `GITHUB_TOKEN` con permisos mínimos. Las publicaciones y atestaciones usan OIDC con `id-token: write` solo en el job que lo necesita. No guardar claves de firma de larga duración en GitHub Actions. Kubernetes recibe secretos mediante Secret integrado con External Secrets Operator o SOPS/age según el entorno; la clave privada de age no se versiona. Configurar cifrado en reposo de Secrets en el clúster o gestor externo.
 

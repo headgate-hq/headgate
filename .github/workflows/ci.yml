@@ -8,8 +8,9 @@ on:
 permissions: {}
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # Each commit on main has its own group, so that none is skipped.
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
 
 jobs:
   secrets:
@@ -43,9 +44,9 @@ jobs:
         run: |
           set -euo pipefail
           # A pull request must not be able to weaken its own scan: ignore any
-          # gitleaks config or allowlist it adds and use the built-in rules.
+          # gitleaks config, allowlist, or inline comment it adds.
           rm -f .gitleaks.toml .gitleaksignore
-          "$RUNNER_TEMP/gitleaks" git --redact --verbose --exit-code 1 .
+          "$RUNNER_TEMP/gitleaks" git --ignore-gitleaks-allow --redact --verbose --exit-code 1 .
 
   workflows:
     name: workflows (actionlint)
@@ -60,6 +61,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Check that GitHub can start the workflows
+        run: bash scripts/check-workflows.sh
       - name: actionlint
         run: docker run --rm -v "$PWD:/repo" --workdir /repo rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
 
@@ -115,6 +118,10 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+          # A cache key of its own, so that this job keeps the compiled tools.
+          cache-dependency-path: |
+            go.sum
+            scripts/go-tool.sh
       - name: SPDX headers
         run: bash scripts/check-spdx.sh
       - name: Module files
@@ -123,9 +130,13 @@ jobs:
           go mod verify
           go mod tidy -diff
       - name: golangci-lint
-        run: go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 run
+        run: bash scripts/go-tool.sh golangci-lint run
+      - name: golangci-lint, for the Windows code
+        run: GOOS=windows bash scripts/go-tool.sh golangci-lint run
       - name: govulncheck
-        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+        run: bash scripts/go-tool.sh govulncheck ./...
+      - name: govulncheck, for the Windows code
+        run: GOOS=windows bash scripts/go-tool.sh govulncheck ./...
 
   go-test:
     name: go (test, ${{ matrix.os }})
@@ -148,18 +159,15 @@ jobs:
         with:
           go-version-file: go.mod
       - name: Test, with every statement in internal/ covered
+        shell: bash
         run: bash scripts/check-coverage.sh -race
 
   go-fuzz:
-    name: go (fuzz, ${{ matrix.target }})
+    name: go (fuzz)
     runs-on: ubuntu-latest
     permissions:
       contents: read
     timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        target: [FuzzClientInput, FuzzUpstreamResult]
     steps:
       - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
@@ -170,7 +178,28 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
-      - name: Fuzz
+          # Fuzzing compiles the code in its own way, so it has its own cache.
+          cache-dependency-path: |
+            go.sum
+            scripts/fuzz.sh
+      - name: Fuzz every target
+        run: bash scripts/fuzz.sh
+
+  # Branch protection requires this job, so jobs can change without touching it.
+  required:
+    name: ci (required)
+    if: always()
+    needs: [secrets, workflows, contracts, go-lint, go-test, go-fuzz]
+    runs-on: ubuntu-latest
+    permissions: {}
+    timeout-minutes: 5
+    steps:
+      - name: Every job must succeed
         env:
-          TARGET: ${{ matrix.target }}
-        run: go test -run '^$' -fuzz "^${TARGET}$" -fuzztime 60s -fuzzminimizetime 10x ./internal/mcp/proxy
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          set -euo pipefail
+          echo "$RESULTS"
+          for result in $RESULTS; do
+            [[ "$result" == success ]]
+          done
