@@ -27,6 +27,13 @@ make -j4 check     # everything CI runs on Go code
 
 The tests use the race detector, which needs a 64-bit C compiler. Without one, run `make check RACE=` and let CI cover it.
 
+The shared formats live in `contracts/`. A published `v1` schema cannot change in a way that breaks its users, and CI compares it with `main`. To check it locally with Python 3.12:
+
+```bash
+pip install --require-hashes -r tools/contracts/requirements.txt
+python tools/contracts/check_contracts.py contracts
+```
+
 Every source file starts with `SPDX-License-Identifier: Apache-2.0`.
 
 ## Workflow

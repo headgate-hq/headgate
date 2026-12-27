@@ -1,0 +1,124 @@
+[
+  {
+    "event": {
+      "tenant_id": "team-payments",
+      "seq": 1,
+      "event_id": "evt-0001",
+      "incident_id": null,
+      "request_id": null,
+      "trace_id": null,
+      "event_type": "policy.updated",
+      "actor_type": "operator",
+      "actor_id": "headgate-operator",
+      "tool_name": null,
+      "decision": "INFO",
+      "policy_id": null,
+      "policy_version": "1.2.0",
+      "payload": {
+        "generation": 41
+      },
+      "occurred_at": "2026-12-08T14:21:01.000000Z",
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "event_hash": "0338f33e03e7a3000f0c889b2028cc3eedb43581f7fc91173de29d8296509d34"
+    },
+    "canonical": "{\"actor_id\":\"headgate-operator\",\"actor_type\":\"operator\",\"decision\":\"INFO\",\"event_id\":\"evt-0001\",\"event_type\":\"policy.updated\",\"incident_id\":null,\"occurred_at\":\"2026-12-08T14:21:01.000000Z\",\"payload\":{\"generation\":41},\"policy_id\":null,\"policy_version\":\"1.2.0\",\"prev_hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"request_id\":null,\"seq\":1,\"tenant_id\":\"team-payments\",\"tool_name\":null,\"trace_id\":null}"
+  },
+  {
+    "event": {
+      "tenant_id": "team-payments",
+      "seq": 2,
+      "event_id": "evt-0002",
+      "incident_id": "inc-1",
+      "request_id": "req-2",
+      "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736",
+      "event_type": "tool.allowed",
+      "actor_type": "gateway",
+      "actor_id": "headgate-gateway",
+      "tool_name": "k8s_get_pod_logs",
+      "decision": "ALLOW",
+      "policy_id": "allow-read-and-dryrun",
+      "policy_version": "1.2.0",
+      "payload": {
+        "args": {
+          "namespace": "payments",
+          "tail_lines": 500
+        },
+        "provenance": [
+          "literal"
+        ]
+      },
+      "occurred_at": "2026-12-08T14:21:02.000001Z",
+      "prev_hash": "0338f33e03e7a3000f0c889b2028cc3eedb43581f7fc91173de29d8296509d34",
+      "event_hash": "a8a3dd5a5c0486eb2abb21a3f6505494b2471d65f41779b4dc107282bd09183c"
+    },
+    "canonical": "{\"actor_id\":\"headgate-gateway\",\"actor_type\":\"gateway\",\"decision\":\"ALLOW\",\"event_id\":\"evt-0002\",\"event_type\":\"tool.allowed\",\"incident_id\":\"inc-1\",\"occurred_at\":\"2026-12-08T14:21:02.000001Z\",\"payload\":{\"args\":{\"namespace\":\"payments\",\"tail_lines\":500},\"provenance\":[\"literal\"]},\"policy_id\":\"allow-read-and-dryrun\",\"policy_version\":\"1.2.0\",\"prev_hash\":\"0338f33e03e7a3000f0c889b2028cc3eedb43581f7fc91173de29d8296509d34\",\"request_id\":\"req-2\",\"seq\":2,\"tenant_id\":\"team-payments\",\"tool_name\":\"k8s_get_pod_logs\",\"trace_id\":\"4bf92f3577b34da6a3ce929d0e0e4736\"}"
+  },
+  {
+    "event": {
+      "tenant_id": "team-payments",
+      "seq": 3,
+      "event_id": "evt-0003",
+      "incident_id": "inc-1",
+      "request_id": "req-3",
+      "trace_id": null,
+      "event_type": "approval.requested",
+      "actor_type": "gateway",
+      "actor_id": "headgate-gateway",
+      "tool_name": "argo_rollback",
+      "decision": "REQUIRE_APPROVAL",
+      "policy_id": null,
+      "policy_version": null,
+      "payload": {
+        "\ufb33": "sorts after the emoji, because keys sort by UTF-16 unit",
+        "\ud83d\ude00": "emoji",
+        "\u20ac": "euro",
+        "a": "<b>&amp;</b>",
+        "1": "digit",
+        "": "empty key",
+        "text": "quote \" slash / backslash \\ tab \t newline \n unit \u001f line \u2028 accent \u00e1 combining a\u0301",
+        "numbers": [
+          9007199254740991,
+          -9007199254740991,
+          0,
+          -1
+        ],
+        "others": [
+          true,
+          false,
+          null,
+          [],
+          {}
+        ],
+        "exact": "9007199254740993"
+      },
+      "occurred_at": "2026-12-08T14:21:03.000000Z",
+      "prev_hash": "a8a3dd5a5c0486eb2abb21a3f6505494b2471d65f41779b4dc107282bd09183c",
+      "event_hash": "69968ab1ecacca8697cedd6a2770b352edb5d9dfaa8f522078ec5e3bb0337833"
+    },
+    "canonical": "{\"actor_id\":\"headgate-gateway\",\"actor_type\":\"gateway\",\"decision\":\"REQUIRE_APPROVAL\",\"event_id\":\"evt-0003\",\"event_type\":\"approval.requested\",\"incident_id\":\"inc-1\",\"occurred_at\":\"2026-12-08T14:21:03.000000Z\",\"payload\":{\"\":\"empty key\",\"1\":\"digit\",\"a\":\"<b>&amp;</b>\",\"exact\":\"9007199254740993\",\"numbers\":[9007199254740991,-9007199254740991,0,-1],\"others\":[true,false,null,[],{}],\"text\":\"quote \\\" slash / backslash \\\\ tab \\t newline \\n unit \\u001f line \u2028 accent \u00e1 combining a\u0301\",\"\u20ac\":\"euro\",\"\ud83d\ude00\":\"emoji\",\"\ufb33\":\"sorts after the emoji, because keys sort by UTF-16 unit\"},\"policy_id\":null,\"policy_version\":null,\"prev_hash\":\"a8a3dd5a5c0486eb2abb21a3f6505494b2471d65f41779b4dc107282bd09183c\",\"request_id\":\"req-3\",\"seq\":3,\"tenant_id\":\"team-payments\",\"tool_name\":\"argo_rollback\",\"trace_id\":null}"
+  },
+  {
+    "event": {
+      "tenant_id": "team-payments",
+      "seq": 4,
+      "event_id": "evt-0004",
+      "incident_id": "inc-1",
+      "request_id": "req-4",
+      "trace_id": null,
+      "event_type": "approval.approved",
+      "actor_type": "human",
+      "actor_id": "local:maria",
+      "tool_name": "argo_rollback",
+      "decision": "INFO",
+      "policy_id": null,
+      "policy_version": null,
+      "payload": {
+        "approval_id": "apr-1"
+      },
+      "occurred_at": "2026-12-08T14:21:04.000000Z",
+      "prev_hash": "69968ab1ecacca8697cedd6a2770b352edb5d9dfaa8f522078ec5e3bb0337833",
+      "event_hash": "7d7bb867a5089107e9c40423fc042238265de284aaa9597bb95d652c98a08582"
+    },
+    "canonical": "{\"actor_id\":\"local:maria\",\"actor_type\":\"human\",\"decision\":\"INFO\",\"event_id\":\"evt-0004\",\"event_type\":\"approval.approved\",\"incident_id\":\"inc-1\",\"occurred_at\":\"2026-12-08T14:21:04.000000Z\",\"payload\":{\"approval_id\":\"apr-1\"},\"policy_id\":null,\"policy_version\":null,\"prev_hash\":\"69968ab1ecacca8697cedd6a2770b352edb5d9dfaa8f522078ec5e3bb0337833\",\"request_id\":\"req-4\",\"seq\":4,\"tenant_id\":\"team-payments\",\"tool_name\":\"argo_rollback\",\"trace_id\":null}"
+  }
+]

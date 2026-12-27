@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://headgate-hq.github.io/schemas/v1/audit-event.schema.json",
+  "title": "Audit event",
+  "description": "One link of a tenant's audit chain (headgate-audit-v1). event_hash is the lowercase hex SHA-256 of the UTF-8 text \"headgate-audit-v1\\n\" followed by the RFC 8785 form of the event without event_hash. The hash covers every field, so this object is closed: a new field needs a new version.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tenant_id", "seq", "event_id", "incident_id", "request_id", "trace_id",
+    "event_type", "actor_type", "actor_id", "tool_name", "decision",
+    "policy_id", "policy_version", "payload", "occurred_at", "prev_hash", "event_hash"
+  ],
+  "properties": {
+    "tenant_id": { "$ref": "#/$defs/identifier" },
+    "seq": {
+      "description": "Position in the tenant's chain. The first event is 1.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "event_id": { "$ref": "#/$defs/identifier" },
+    "incident_id": { "$ref": "#/$defs/optionalIdentifier" },
+    "request_id": { "$ref": "#/$defs/optionalIdentifier" },
+    "trace_id": { "$ref": "#/$defs/optionalIdentifier" },
+    "event_type": {
+      "description": "Dotted name, such as tool.allowed or approval.consumed. Some engines let $ match before a final line break, so that break is excluded apart.",
+      "type": "string",
+      "maxLength": 128,
+      "not": { "pattern": "\\n" },
+      "pattern": "^[a-z][a-z_]*([.][a-z][a-z_]*)+$"
+    },
+    "actor_type": { "enum": ["agent", "human", "operator", "gateway"] },
+    "actor_id": { "$ref": "#/$defs/identifier" },
+    "tool_name": { "$ref": "#/$defs/optionalIdentifier" },
+    "decision": { "enum": ["ALLOW", "DENY", "REQUIRE_APPROVAL", "ERROR", "INFO", null] },
+    "policy_id": { "$ref": "#/$defs/optionalIdentifier" },
+    "policy_version": { "$ref": "#/$defs/optionalIdentifier" },
+    "payload": {
+      "description": "Details of the event, without secrets.",
+      "$ref": "#/$defs/object"
+    },
+    "occurred_at": {
+      "description": "UTC time with exactly six decimals, so that a time has a single written form.",
+      "type": "string",
+      "maxLength": 27,
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9][.][0-9]{6}Z$"
+    },
+    "prev_hash": {
+      "description": "event_hash of the previous event, or 64 zeros in the first one.",
+      "$ref": "#/$defs/sha256"
+    },
+    "event_hash": { "$ref": "#/$defs/sha256" }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "maxLength": 64, "pattern": "^[0-9a-f]{64}$" },
+    "text": {
+      "description": "PostgreSQL cannot store the NUL character in JSONB.",
+      "type": "string",
+      "not": { "pattern": "\\u0000" }
+    },
+    "identifier": {
+      "allOf": [{ "$ref": "#/$defs/text" }],
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "optionalIdentifier": {
+      "anyOf": [{ "$ref": "#/$defs/identifier" }, { "type": "null" }]
+    },
+    "object": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/text" },
+      "additionalProperties": { "$ref": "#/$defs/value" }
+    },
+    "value": {
+      "description": "RFC 8785 writes numbers as doubles, so two large integers can share one hash. Only integers that a double holds exactly are allowed. Any other number goes as text.",
+      "anyOf": [
+        { "$ref": "#/$defs/text" },
+        { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
+        { "type": "boolean" },
+        { "type": "null" },
+        { "type": "array", "items": { "$ref": "#/$defs/value" } },
+        { "$ref": "#/$defs/object" }
+      ]
+    }
+  }
+}
