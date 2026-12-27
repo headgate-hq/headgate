@@ -1,0 +1,201 @@
+{
+  "valid": {
+    "every field": {
+      "tenant_id": "team-payments",
+      "seq": 2,
+      "event_id": "evt-0002",
+      "incident_id": "inc-1",
+      "request_id": "req-2",
+      "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736",
+      "event_type": "tool.allowed",
+      "actor_type": "gateway",
+      "actor_id": "headgate-gateway",
+      "tool_name": "k8s_get_pod_logs",
+      "decision": "ALLOW",
+      "policy_id": "allow-read-and-dryrun",
+      "policy_version": "1.2.0",
+      "payload": {
+        "args": {
+          "namespace": "payments",
+          "tail_lines": 500
+        },
+        "provenance": [
+          "literal"
+        ]
+      },
+      "occurred_at": "2026-12-08T14:21:02.000001Z",
+      "prev_hash": "0338f33e03e7a3000f0c889b2028cc3eedb43581f7fc91173de29d8296509d34",
+      "event_hash": "a8a3dd5a5c0486eb2abb21a3f6505494b2471d65f41779b4dc107282bd09183c"
+    },
+    "nullable fields": {
+      "tenant_id": "team-payments",
+      "seq": 1,
+      "event_id": "evt-0001",
+      "incident_id": null,
+      "request_id": null,
+      "trace_id": null,
+      "event_type": "policy.updated",
+      "actor_type": "operator",
+      "actor_id": "headgate-operator",
+      "tool_name": null,
+      "decision": null,
+      "policy_id": null,
+      "policy_version": null,
+      "payload": {
+        "generation": 41
+      },
+      "occurred_at": "2026-12-08T14:21:01.000000Z",
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "event_hash": "0338f33e03e7a3000f0c889b2028cc3eedb43581f7fc91173de29d8296509d34"
+    }
+  },
+  "invalid": {
+    "missing field, even if nullable": {
+      "remove": [
+        "trace_id"
+      ]
+    },
+    "unknown field": {
+      "set": {
+        "note": "x"
+      }
+    },
+    "payload that is not an object": {
+      "set": {
+        "payload": []
+      }
+    },
+    "sequence zero": {
+      "set": {
+        "seq": 0
+      }
+    },
+    "sequence as text": {
+      "set": {
+        "seq": "1"
+      }
+    },
+    "sequence that a double cannot hold": {
+      "set": {
+        "seq": 9007199254740992
+      }
+    },
+    "integer that a double cannot hold": {
+      "set": {
+        "payload": {
+          "n": 9007199254740993
+        }
+      }
+    },
+    "nested integer that a double cannot hold": {
+      "set": {
+        "payload": {
+          "a": [
+            {
+              "n": -9007199254740993
+            }
+          ]
+        }
+      }
+    },
+    "NUL in text": {
+      "set": {
+        "payload": {
+          "a": "\u0000"
+        }
+      }
+    },
+    "NUL in a key": {
+      "set": {
+        "payload": {
+          "\u0000": "a"
+        }
+      }
+    },
+    "NUL in an identifier": {
+      "set": {
+        "actor_id": "a\u0000"
+      }
+    },
+    "empty tenant": {
+      "set": {
+        "tenant_id": ""
+      }
+    },
+    "identifier too long": {
+      "set": {
+        "event_id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "unknown actor": {
+      "set": {
+        "actor_type": "admin"
+      }
+    },
+    "null actor": {
+      "set": {
+        "actor_type": null
+      }
+    },
+    "unknown decision": {
+      "set": {
+        "decision": "allow"
+      }
+    },
+    "event type without a dot": {
+      "set": {
+        "event_type": "allowed"
+      }
+    },
+    "time without microseconds": {
+      "set": {
+        "occurred_at": "2026-12-08T14:21:02Z"
+      }
+    },
+    "time with an offset": {
+      "set": {
+        "occurred_at": "2026-12-08T14:21:02.000000+00:00"
+      }
+    },
+    "impossible month": {
+      "set": {
+        "occurred_at": "2026-13-08T14:21:02.000000Z"
+      }
+    },
+    "uppercase hash": {
+      "set": {
+        "event_hash": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+    },
+    "short hash": {
+      "set": {
+        "prev_hash": "000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    "line break after the event type": {
+      "set": {
+        "event_type": "tool.allowed\n"
+      }
+    },
+    "line break after the time": {
+      "set": {
+        "occurred_at": "2026-12-08T14:21:02.000000Z\n"
+      }
+    },
+    "line break after the hash": {
+      "set": {
+        "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000\n"
+      }
+    }
+  },
+  "malformed": {
+    "decimal number": "{\"cost\":0.1}",
+    "repeated key": "{\"n\":1,\"n\":2}",
+    "decimal that rounds to an integer": "{\"n\":1.00000000000000001}",
+    "integer with a decimal point": "{\"n\":1.0}",
+    "exponent": "{\"n\":1e3}",
+    "not a number": "{\"n\":NaN}",
+    "unpaired surrogate": "{\"s\":\"\\ud800\"}",
+    "unpaired surrogate in a key": "{\"\\udc00\":1}"
+  }
+}

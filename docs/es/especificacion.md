@@ -804,6 +804,8 @@ E = { "tenant_id","seq","event_id","incident_id","request_id","trace_id","event_
 event_hash = lower_hex( SHA-256( utf8("headgate-audit-v1\n") || JCS(E) ) )
 ```
 JCS es RFC 8785 (claves ordenadas, sin espacios). No se usan delimitadores ambiguos: todo el contenido va como JSON canónico.
+
+JCS escribe los números como `double`, así que dos enteros mayores que 2^53 pueden dar el mismo hash. Por eso el `payload` solo admite enteros entre -(2^53 - 1) y 2^53 - 1. Los decimales y los enteros mayores van como texto. Quien escribe o verifica eventos rechaza además las claves repetidas, los números escritos con punto o exponente y los sustitutos Unicode sin pareja, porque cada decodificador los lee distinto. El contrato es [`audit-event.schema.json`](../../contracts/schemas/v1/audit-event.schema.json), y [`audit-chain.json`](../../contracts/vectors/v1/audit-chain.json) contiene los vectores de prueba.
 4. Se hace `INSERT` en `audit_events` y `UPDATE audit_chain_heads SET last_seq, last_hash` en la **misma transacción**.
 
 ### 8.2 Verificador (`headgate audit verify`)

@@ -1,0 +1,8 @@
+line-length = 120
+target-version = "py312"
+
+[lint]
+select = ["B", "C90", "E", "F", "I", "N", "PTH", "RUF", "S", "SIM", "UP", "W"]
+
+[lint.mccabe]
+max-complexity = 10

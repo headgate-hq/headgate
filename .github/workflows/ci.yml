@@ -63,6 +63,42 @@ jobs:
       - name: actionlint
         run: docker run --rm -v "$PWD:/repo" --workdir /repo rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
 
+  contracts:
+    name: contracts
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 10
+    steps:
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install tools (hashes verified)
+        run: |
+          pip install --require-hashes --only-binary :all: -r tools/contracts/requirements.txt
+      - name: Lint and test the checker
+        run: |
+          set -euo pipefail
+          ruff check tools/contracts
+          ruff format --check tools/contracts
+          cd tools/contracts
+          coverage run --branch --source=check_contracts -m unittest
+          coverage report --fail-under=100 --show-missing
+      # The first parent is main before this change, in a pull request and in a push.
+      - name: Check the contracts, and their compatibility with main
+        run: |
+          set -euo pipefail
+          published="$RUNNER_TEMP/published"
+          git worktree add --detach "$published" HEAD^1
+          python tools/contracts/check_contracts.py contracts "$published/contracts"
+
   go-lint:
     name: go (lint)
     runs-on: ubuntu-latest
