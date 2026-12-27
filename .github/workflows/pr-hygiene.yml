@@ -24,9 +24,11 @@ jobs:
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
-            const title = context.payload.pull_request.title;
+            const { title, user } = context.payload.pull_request;
+            // Dependabot chooses its own titles, and they can be long.
+            const tooLong = title.length > 72 && user.login !== 'dependabot[bot]';
             const re = /^(feat|fix|docs|chore|ci|refactor|test|perf|build|security|revert)(\([a-z0-9-]+\))?!?: \S.{2,}$/;
-            if (!re.test(title) || title.length > 72) {
+            if (!re.test(title) || tooLong) {
               core.setFailed(
                 `PR title "${title}" must follow Conventional Commits, e.g. "feat(gateway): resolve opaque refs" ` +
                 `(types: feat, fix, docs, chore, ci, refactor, test, perf, build, security, revert; max 72 characters in total).`

@@ -16,11 +16,11 @@ test:
 	bash scripts/check-coverage.sh $(RACE)
 
 fuzz:
-	go test -run '^$$' -fuzz '^FuzzClientInput$$' -fuzztime 60s -fuzzminimizetime 10x ./internal/mcp/proxy
-	go test -run '^$$' -fuzz '^FuzzUpstreamResult$$' -fuzztime 60s -fuzzminimizetime 10x ./internal/mcp/proxy
+	bash scripts/fuzz.sh
 
 lint:
 	bash scripts/go-tool.sh golangci-lint run
+	GOOS=windows bash scripts/go-tool.sh golangci-lint run
 
 modules:
 	go mod verify
@@ -28,6 +28,7 @@ modules:
 
 vuln:
 	bash scripts/go-tool.sh govulncheck ./...
+	GOOS=windows bash scripts/go-tool.sh govulncheck ./...
 
 spdx:
 	bash scripts/check-spdx.sh

@@ -23,7 +23,7 @@ if grep -nE '^[^#]*pull_request_target' ./*.yml; then
 fi
 
 # "ci (required)" is the only job of ci.yml that main requires.
-jobs=$(sed -n '/^jobs:/,$ s/^  \([a-z-]*\):$/\1/p' ci.yml | grep -vx required | sort)
+jobs=$(sed -n '/^jobs:/,$ s/^  \([A-Za-z_][A-Za-z0-9_-]*\):.*$/\1/p' ci.yml | grep -vx required | sort)
 needed=$(sed -n 's/^    needs: \[\(.*\)\]$/\1/p' ci.yml | tr -d ' ' | tr ',' '\n' | sort)
 if [[ -z "$jobs" || "$jobs" != "$needed" ]]; then
   report "the required job in ci.yml must need every other job"
