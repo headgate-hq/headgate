@@ -30,8 +30,13 @@ func NewRootCommand() *cobra.Command {
 
 // buildVersion returns the module version that the Go toolchain embeds.
 func buildVersion() string {
-	info, ok := debug.ReadBuildInfo()
-	if !ok || info.Main.Version == "" {
+	info, _ := debug.ReadBuildInfo()
+	return moduleVersion(info)
+}
+
+// moduleVersion accepts nil, which stands for a binary without build data.
+func moduleVersion(info *debug.BuildInfo) string {
+	if info == nil || info.Main.Version == "" {
 		return unknownVersion
 	}
 	return info.Main.Version

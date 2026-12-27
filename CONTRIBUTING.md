@@ -27,6 +27,8 @@ make -j4 check     # everything CI runs on Go code
 
 The tests use the race detector, which needs a 64-bit C compiler. Without one, run `make check RACE=` and let CI cover it.
 
+Every statement in `internal/` must be covered by a test, and CI fails otherwise. If a branch cannot be tested, simplify the code. `make fuzz` runs the fuzz tests.
+
 The shared formats live in `contracts/`. Only the descriptions of a published `v1` schema can change, and CI compares it with `main`. To check it locally with Python 3.12:
 
 ```bash

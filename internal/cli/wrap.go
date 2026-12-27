@@ -3,6 +3,7 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -12,6 +13,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/headgate-hq/headgate/internal/mcp/proxy"
+	"github.com/headgate-hq/headgate/internal/process"
 )
 
 func newWrapCommand() *cobra.Command {
@@ -32,12 +34,14 @@ stand-in until the policy file exists.`,
 			if err != nil {
 				return err
 			}
-			return proxy.Run(cmd.Context(), proxy.Config{
+			server := process.NewServer(upstream)
+			runErr := proxy.Run(cmd.Context(), proxy.Config{
 				Client:       &mcp.StdioTransport{},
-				Upstream:     &mcp.CommandTransport{Command: upstream},
+				Upstream:     server,
 				AllowedTools: allowedTools,
 				Logger:       slog.New(slog.NewJSONHandler(cmd.ErrOrStderr(), nil)),
 			})
+			return errors.Join(runErr, server.End())
 		},
 	}
 	cmd.Flags().StringArrayVar(&allowedTools, "allow-tool", nil, "exact name of a tool that may run (repeatable)")
