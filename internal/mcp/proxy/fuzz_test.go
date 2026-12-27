@@ -94,10 +94,8 @@ func FuzzUpstreamResult(f *testing.F) {
 			var reply struct {
 				Result map[string]json.RawMessage `json:"result"`
 			}
-			if output != "" {
-				if err := json.Unmarshal([]byte(output), &reply); err != nil {
-					t.Fatalf("decode reply %q: %v", output, err)
-				}
+			if err := json.Unmarshal([]byte(output), &reply); err != nil {
+				t.Fatalf("every call needs one reply, got %q: %v", output, err)
 			}
 			for _, field := range []string{"inputRequests", "requestState"} {
 				if value, ok := reply.Result[field]; ok {

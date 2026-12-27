@@ -10,8 +10,9 @@ trap 'rm -f "$profile"' EXIT
 
 go test "$@" -coverpkg=./internal/... -coverprofile="$profile" ./...
 
-# A block appears once per test binary, so add up its counts first.
-awk 'NR > 1 { statements[$1] = $2; hits[$1] += $3 }
+# Each line ends with the statement and hit counts. A block appears once per
+# test binary, so add up its hits first.
+awk 'NR > 1 { block = $0; sub(/ [0-9]+ [0-9]+$/, "", block); statements[block] = $(NF - 1); hits[block] += $NF }
   END {
     for (block in statements)
       if (statements[block] > 0 && hits[block] == 0) { print "not covered: " block; missing = 1 }
