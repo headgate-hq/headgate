@@ -20,14 +20,14 @@ Headgate usa **una sola rama de larga vida: `main`**, protegida, más ramas cort
 ## Ramas cortas
 
 - Se crean desde `main` y viven poco: idealmente se integran en 1–3 días de trabajo.
-- Nombre: `<tipo>/<clave-jira>-<descripcion-corta>`, por ejemplo `feat/HG-42-resolve-opaque-refs`.
+- Nombre: `<tipo>/<id-historia>-<descripcion-corta>`, por ejemplo `feat/HG-S1-R1-01-resolve-opaque-refs`. Un cambio sin historia usa solo la descripción.
 - Tipos: `feat`, `fix`, `docs`, `chore`, `ci`, `refactor`, `test`, `perf`, `build`, `security`.
 - Antes de pedir revisión: `git fetch && git rebase origin/main` (el historial de `main` es lineal).
 
 ## Pull requests
 
 - **Título** en Conventional Commits; lo valida el CI: `feat(gateway): resolve opaque refs`. El título se convierte en el commit de `main` (solo se permite *squash*).
-- **Descripción:** completar la plantilla, incluido el checklist de seguridad, y enlazar la clave de Jira (`HG-42`).
+- **Descripción:** completar la plantilla, incluido el checklist de seguridad, y enlazar su issue (`Closes #42`).
 - **Tamaño:** ideal < 400 líneas cambiadas. Si es más grande, dividirlo.
 - **Borradores:** abrir como *Draft* para mostrar avance temprano; pasar a *Ready for review* cuando el CI esté verde.
 - **Revisión:** 1 aprobación como mínimo, incluido el CODEOWNER del área. Si se empujan commits nuevos, la aprobación se invalida. Todas las conversaciones deben quedar resueltas.
