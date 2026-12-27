@@ -65,7 +65,7 @@ Most MCP gateways decide per tool or per identity: this agent may call `rollback
 
 ## The claim we will measure
 
-Headgate will be evaluated with a **pre-registered protocol**, fixed before the gateway is written: 60 cases (external AgentDojo tasks, SRE adaptations, control-flow attacks reported separately, and 33% legitimate tasks), 3 repetitions each, compared across static permissions, global taint, and argument-level provenance. We will publish attack success rate, legitimate tasks blocked, unnecessary approvals, and latency, with 95% confidence intervals, including the cases Headgate does not stop. Protocol: [specification, section 13 (ES)](docs/es/especificacion.md#13-evaluación).
+Headgate will be evaluated with a **pre-registered protocol**, fixed before the gateway makes any provenance decision: 60 cases (external AgentDojo tasks, SRE adaptations, control-flow attacks reported separately, and 33% legitimate tasks), 3 repetitions each, compared across static permissions, global taint, and argument-level provenance. We will publish attack success rate, legitimate tasks blocked, unnecessary approvals, and latency, with 95% confidence intervals, including the cases Headgate does not stop. Protocol: [specification, section 13 (ES)](docs/es/especificacion.md#13-evaluación).
 
 **Known limit:** provenance does not fully stop *control-flow* injection, where untrusted text influences which trusted value the planner chooses. It is documented and measured separately.
 
