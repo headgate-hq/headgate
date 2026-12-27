@@ -18,6 +18,13 @@ Headgate is developed secure-by-default from the first commit. The full process 
 
 ## Building and testing
 
+Install the hooks once. They run the CI checks before each commit and push, so most failures never reach GitHub:
+
+```bash
+pip install pre-commit==4.7.0
+pre-commit install
+```
+
 You need the Go version in `go.mod` (the Go command downloads it for you) and GNU Make.
 
 ```bash
