@@ -15,7 +15,7 @@
 
 **Stop prompt injection at the tool call.** Headgate is a gateway that sits between AI agents and the tools they use, and checks **where every argument of every action came from** before the action runs.
 
-> **Status: pre-alpha, design phase.** There is no runnable code yet. The specification, threat model, and evaluation protocol are public from day one; the first runnable release is planned at the end of Sprint 1 (see [Roadmap](#roadmap)).
+> **Status: pre-alpha.** The first code blocks every tool you do not list; it does not track provenance yet, so do not rely on it for protection. The specification, threat model, and evaluation protocol are public from day one; the first release is planned at the end of Sprint 1 (see [Roadmap](#roadmap)).
 
 ## Headgate in 90 seconds
 
@@ -58,6 +58,17 @@ The same action with a version taken from the deployment history (`ref:argo-hist
 - **Policies as code.** [Cedar](https://www.cedarpolicy.com/) policies decide per argument origin: allow, deny, or require approval.
 - **Approvals that cannot be replayed.** Signed, single-use, bound to the action and the target's state, and revalidated immediately before execution.
 - **Fail-closed and auditable.** If anything is uncertain or unavailable, Headgate blocks. Every decision is written to a hash-chained audit log that can be verified.
+
+## Try the first block
+
+You need Go. The simulator is an MCP server whose logs contain an injected instruction:
+
+```bash
+make build
+./bin/headgate wrap --allow-tool k8s_get_pod_logs -- ./bin/headgate-simulator
+```
+
+Set that command as a stdio server in any MCP client. The agent can read the logs, but a call to `argo_rollback` returns `DENIED` and never reaches the server. Resources, prompts, and requests for user input are rejected.
 
 ## How it differs
 
