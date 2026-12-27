@@ -15,6 +15,8 @@ import (
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	// A second signal ends the process at once, if a clean shutdown hangs.
+	context.AfterFunc(ctx, stop)
 	err := cli.NewRootCommand().ExecuteContext(ctx)
 	stop()
 

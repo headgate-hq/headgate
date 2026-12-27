@@ -20,6 +20,11 @@ import (
 
 const legacyVersion = "2025-11-25"
 
+// rawMeta holds the fields that every 2026-07-28 request must carry.
+const rawMeta = `"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28",` +
+	`"io.modelcontextprotocol/clientInfo":{"name":"raw","version":"1"},` +
+	`"io.modelcontextprotocol/clientCapabilities":{}}`
+
 // harness is a client connected to an upstream server through the proxy.
 type harness struct {
 	client   *mcp.ClientSession
@@ -144,19 +149,16 @@ func TestBlocksUnclassifiedTools(t *testing.T) {
 func TestRejectsMethodsThatAreNotMediated(t *testing.T) {
 	t.Parallel()
 
-	const meta = `"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28",` +
-		`"io.modelcontextprotocol/clientInfo":{"name":"raw","version":"1"},` +
-		`"io.modelcontextprotocol/clientCapabilities":{}}`
 	tests := map[string]string{
-		"resources/list":           `{` + meta + `}`,
-		"resources/templates/list": `{` + meta + `}`,
-		"resources/read":           `{"uri":"file:///secret",` + meta + `}`,
-		"prompts/list":             `{` + meta + `}`,
-		"prompts/get":              `{"name":"p",` + meta + `}`,
-		"subscriptions/listen":     `{"notifications":{},` + meta + `}`,
-		"vendor/unknown":           `{` + meta + `}`,
+		"resources/list":           `{` + rawMeta + `}`,
+		"resources/templates/list": `{` + rawMeta + `}`,
+		"resources/read":           `{"uri":"file:///secret",` + rawMeta + `}`,
+		"prompts/list":             `{` + rawMeta + `}`,
+		"prompts/get":              `{"name":"p",` + rawMeta + `}`,
+		"subscriptions/listen":     `{"notifications":{},` + rawMeta + `}`,
+		"vendor/unknown":           `{` + rawMeta + `}`,
 		"completion/complete": `{"ref":{"type":"ref/prompt","name":"p"},` +
-			`"argument":{"name":"a","value":"v"},` + meta + `}`,
+			`"argument":{"name":"a","value":"v"},` + rawMeta + `}`,
 	}
 	for method, params := range tests {
 		t.Run(method, func(t *testing.T) {

@@ -7,8 +7,18 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+)
+
+const (
+	// connectTimeout is long because the command may download the server.
+	connectTimeout = 2 * time.Minute
+	// shutdownGrace is how long calls in progress may run after a signal or
+	// after the upstream server ends. If the client leaves, the SDK cancels
+	// them at once.
+	shutdownGrace = 5 * time.Second
 )
 
 // ErrUpstreamClosed reports that the upstream server ended before the client.
@@ -40,8 +50,12 @@ func Run(ctx context.Context, cfg Config) error {
 		cancel(errors.Join(ErrUpstreamClosed, upstream.Wait()))
 	}()
 
+	lifetime, endCalls := context.WithCancel(context.WithoutCancel(ctx))
+	defer endCalls()
+	defer context.AfterFunc(runCtx, func() { time.AfterFunc(shutdownGrace, endCalls) })()
+
 	client := filterTransport{Transport: cfg.Client, logger: cfg.Logger}
-	serveErr := newServer(upstream, cfg.AllowedTools, cfg.Logger).Run(runCtx, client)
+	serveErr := newServer(lifetime, upstream, cfg).Run(runCtx, client)
 	cause := context.Cause(runCtx)
 	closeErr := upstream.Close()
 
@@ -66,6 +80,8 @@ func connectUpstream(ctx context.Context, cfg Config) (*mcp.ClientSession, error
 		Capabilities:   &mcp.ClientCapabilities{},
 		MultiRoundTrip: &mcp.MultiRoundTripOptions{Disabled: true},
 	})
+	ctx, cancel := context.WithTimeout(ctx, connectTimeout)
+	defer cancel()
 	session, err := client.Connect(ctx, cfg.Upstream, nil)
 	if err != nil {
 		return nil, fmt.Errorf("connect to upstream server: %w", err)

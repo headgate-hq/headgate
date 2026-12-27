@@ -25,18 +25,26 @@ type gateway struct {
 	upstream *mcp.ClientSession
 	allowed  map[string]bool
 	logger   *slog.Logger
+	// lifetime ends when forwarded requests must stop. When Run
+	// is told to stop, the SDK waits for requests in progress.
+	lifetime context.Context
 }
 
 // newServer returns an MCP server that forwards tool traffic to upstream.
-func newServer(upstream *mcp.ClientSession, allowedTools []string, logger *slog.Logger) *mcp.Server {
-	g := &gateway{upstream: upstream, allowed: make(map[string]bool, len(allowedTools)), logger: logger}
-	for _, name := range allowedTools {
+func newServer(lifetime context.Context, upstream *mcp.ClientSession, cfg Config) *mcp.Server {
+	g := &gateway{
+		upstream: upstream,
+		allowed:  make(map[string]bool, len(cfg.AllowedTools)),
+		logger:   cfg.Logger,
+		lifetime: lifetime,
+	}
+	for _, name := range cfg.AllowedTools {
 		g.allowed[name] = true
 	}
 
 	server := mcp.NewServer(implementation(), &mcp.ServerOptions{
 		Instructions: upstream.InitializeResult().Instructions,
-		Logger:       logger,
+		Logger:       cfg.Logger,
 		Capabilities: &mcp.ServerCapabilities{Tools: &mcp.ToolCapabilities{}},
 	})
 	server.AddReceivingMiddleware(g.mediate)
@@ -47,6 +55,10 @@ func newServer(upstream *mcp.ClientSession, allowedTools []string, logger *slog.
 // the rest of the methods that pass filterTransport.
 func (g *gateway) mediate(next mcp.MethodHandler) mcp.MethodHandler {
 	return func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
+		ctx, cancel := context.WithCancel(ctx)
+		defer cancel()
+		defer context.AfterFunc(g.lifetime, cancel)()
+
 		switch params := req.GetParams().(type) {
 		case *mcp.ListToolsParams:
 			return result(g.listTools(ctx, params))
@@ -78,11 +90,17 @@ func (g *gateway) callTool(ctx context.Context, params *mcp.CallToolParamsRaw) (
 	if err != nil {
 		return nil, fmt.Errorf("call upstream tool: %w", err)
 	}
-	if res.NeedsInput() {
+	if asksForInput(res) {
 		g.logger.WarnContext(ctx, "upstream input request rejected", "tool", params.Name)
 		return nil, &jsonrpc.Error{Code: jsonrpc.CodeInternalError, Message: errInputRequired.Error()}
 	}
 	return res, nil
+}
+
+// asksForInput checks the fields as well as the label, because a server on an
+// older revision can send them without it.
+func asksForInput(res *mcp.CallToolResult) bool {
+	return res.NeedsInput() || res.InputRequests != nil || res.RequestState != ""
 }
 
 // rawArguments keeps the client's argument bytes as they are. It returns nil
