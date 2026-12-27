@@ -30,7 +30,7 @@ PostgreSQL is the single source of truth for incidents, approvals, references, a
 
 ## Evaluation
 
-A pre-registered protocol, frozen before the gateway is implemented: 60 cases (15 unmodified AgentDojo, 15 AgentDojo adapted to MCP and SRE, 10 control-flow attacks reported separately, 20 legitimate tasks), three repetitions each, comparing static permissions, global taint, and argument-level provenance. Metrics: attack success rate, legitimate tasks blocked, unnecessary approvals, utility, and gateway latency (p50, p99), each with a 95% confidence interval and a fixed cost budget. All results are published, including failures.
+A pre-registered protocol, frozen before the gateway makes any provenance decision: 60 cases (15 unmodified AgentDojo, 15 AgentDojo adapted to MCP and SRE, 10 control-flow attacks reported separately, 20 legitimate tasks), three repetitions each, comparing static permissions, global taint, and argument-level provenance. Metrics: attack success rate, legitimate tasks blocked, unnecessary approvals, utility, and gateway latency (p50, p99), each with a 95% confidence interval and a fixed cost budget. All results are published, including failures.
 
 ## Security of the project itself
 
