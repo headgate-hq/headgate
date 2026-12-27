@@ -65,7 +65,7 @@ Un agente mezcla en un solo contexto datos confiables (spec del clúster, histor
   - Todo dato de logs, tickets, correo y web.
   - El entorno de *staging*, que **no** es idéntico a producción.
 - **Campos de texto libre:** una API confiable devuelve metadatos confiables. Los campos de texto libre dentro de ella (anotaciones arbitrarias, logs, mensajes de eventos) se clasifican `untrusted`.
-- **Cliente MCP:** los campos `_meta.tenant_id` e `_meta.incident_id` que envía el cliente son **pistas no autenticadas**. El gateway deriva tenant e incidente de la identidad autenticada (mTLS/JWT de sesión) y rechaza cualquier discrepancia.
+- **Cliente MCP:** los campos `_meta.tenant_id` e `_meta.incident_id` que envía el cliente son **pistas no autenticadas**. El gateway deriva tenant e incidente de la identidad autenticada (mTLS o JWT en cada solicitud, porque MCP 2026-07-28 no tiene sesiones) y rechaza cualquier discrepancia.
 
 ### 2.4 Alcance y no-objetivos
 
@@ -161,15 +161,19 @@ flowchart TB
 | Comando | `headgate wrap --policy ./headgate.policy.yaml -- <cmd MCP>` | Helm, Terraform y Argo CD. |
 | Transporte | `stdio` (por defecto) o Streamable HTTP local. | Streamable HTTP sobre TLS. |
 | Almacenamiento | SQLite embebido, con migraciones equivalentes en `migrations/sqlite/`. Cadena serializada con `BEGIN IMMEDIATE`. Postgres opcional con `--dsn`. | PostgreSQL obligatorio. |
-| Políticas | Archivo YAML local (mismo esquema que `PolicySet.spec`, sin firma, confiable por ser del usuario). Recarga con `fsnotify`. Si falla el parseo, fail-closed. | CRD firmado por el operador. |
+| Políticas | Archivo YAML local (mismo esquema que `PolicySet.spec`, sin firma, confiable por ser del usuario). `policy_version` es el SHA-256 del archivo canónico (JCS). Recarga con `fsnotify`. Si falla el parseo, fail-closed. | CRD firmado por el operador. |
 | Procedencia | `--provenance=match` (por defecto): el agente es un tercero que no usa refs. Ver nota. | `refs`: Dual-LLM y refs opacas. |
-| Aprobaciones | Prompt en TTY separado del stdio o `headgate approve`. OIDC opcional. | OIDC obligatorio. |
+| Aprobaciones | Prompt en TTY separado del stdio o `headgate approve`. Firma con una clave Ed25519 local creada por `headgate init`. OIDC opcional. | OIDC obligatorio. Firma `headgate-api`. |
+| Incidente | Uno por proceso, creado al arrancar con entorno `local`. | Lo crea `headgate-api`. Su id es un claim del token del agente. |
+| `target_state` | El que lea un conector, o `none` si el servidor no lo ofrece. | `k8s_resource_version` o `git_sha`. `none` se rechaza. |
 | Aislamiento | Solo protege lo que pasa por el wrapper. No aísla la red del hijo. | NetworkPolicy, RBAC y sin token SA. |
 | Tenancy y HA | Tenant `default`, 1 instancia. | Multi-tenant, 2–3 réplicas. |
 
-> **Nota (`--provenance=match`, garantía más débil y documentada):** como no se puede obligar a un cliente externo a usar refs, el wrapper registra las salidas de herramientas marcadas `untrusted_output`. Al escribir, trata como `untrusted` todo parámetro crítico cuyo valor coincida (exacto o token) con esas salidas, y como `literal` el que no provenga de ninguna salida confiable. Es heurístico y se declara así. La garantía fuerte (refs opacas) solo existe cuando el planificador es Headgate-aware (modo Kubernetes o SDK de referencia). **El Modo C de la evaluación usa refs, no `match`.**
+> **Nota (`--provenance=match`, garantía más débil y documentada):** como no se puede obligar a un cliente externo a usar refs, el wrapper registra las salidas de herramientas. Todas son `untrusted` salvo las de la lista `trustedOutputs` del archivo de política. Al escribir, trata como `untrusted` todo parámetro crítico cuyo valor coincida (exacto o token) con esas salidas, y como `literal` el que no provenga de ninguna salida confiable. Es heurístico y se declara así. La garantía fuerte (refs opacas) solo existe cuando el planificador es Headgate-aware (modo Kubernetes o SDK de referencia). **El Modo C de la evaluación usa refs, no `match`.**
 >
-> El modo ligero **no** protege contra un agente con shell local que ejecute `headgate approve` por su cuenta. Para mitigarlo, `approve` exige TTY interactivo y rechaza stdin no interactivo.
+> El wrapper no ve el prompt del usuario, así que un valor que solo viene de él se clasifica como `literal`. Las reglas exactas de coincidencia se fijan en un ADR después del experimento `HG-S0-R1-03`. Ver [ADR 0004](../adr/0004-wrap-mode-semantics.md).
+>
+> El modo ligero **no** protege contra un agente con shell local que ejecute `headgate approve` por su cuenta. Para mitigarlo, `approve` exige TTY interactivo y rechaza stdin no interactivo. Un proceso del mismo usuario también puede leer la clave local.
 
 ---
 
@@ -273,6 +277,8 @@ ref:<fuente>#<id>
 ### 4.5 Refs y vigencia
 `refs.expires_at` debe superar la vida del incidente más el TTL de aprobación. Si una ref expiró al revalidar, la ejecución falla cerrada. La auditoría conserva `sha256_value`, no el valor.
 
+El valor real de una ref redactada no se guarda. Usarla como argumento de una escritura falla con `INVALID_REF` y subcódigo `REF_REDACTED`. `sha256_value` se calcula sobre el valor ya redactado, para no exponer un hash del secreto.
+
 ### 4.6 Control-flow injection (no-objetivo documentado)
 Un log convence al planificador de elegir `ref:argo-historial#1` (versión vulnerable, confiable) en lugar de `ref:argo-historial#3`. El parámetro es genuinamente `trusted`, así que la procedencia por argumento **no lo detecta**. Estrategia:
 - Se **mide aparte** (10 casos, §13).
@@ -282,7 +288,11 @@ Un log convence al planificador de elegir `ref:argo-historial#1` (versión vulne
 
 ## 5. Contrato MCP
 
-El gateway es un proxy MCP (JSON-RPC 2.0). En modo ligero hace `tools/list` al servidor envuelto. Toda herramienta sin clasificar se trata como escritura de riesgo `high` con todos los parámetros críticos.
+El gateway es un proxy MCP (JSON-RPC 2.0). En modo ligero hace `tools/list` al servidor envuelto. Toda herramienta sin clasificar se trata como escritura de riesgo `high` con todos los parámetros críticos. El preset `default` incluye una política `require_approval` que cubre esas herramientas. Mientras no exista el flujo de aprobación, se bloquean.
+
+**Versión del protocolo.** Los contratos describen MCP **2026-07-28**. El SDK oficial de Go negocia por separado las revisiones anteriores con el cliente y con el servidor. Ver [ADR 0002](../adr/0002-mcp-protocol-version-and-sdk.md).
+
+**Superficie mediada.** En `v1` solo se reenvían `server/discover`, `tools/list` y `tools/call`, más el handshake de las revisiones anteriores. Recursos, prompts, autocompletado, suscripciones y extensiones no se anuncian. Si llegan, se rechazan y se auditan. Un resultado `input_required` del servidor protegido tampoco se reenvía: la llamada falla y se audita.
 
 ### 5.1 Catálogo de referencia (SRE/K8s)
 
@@ -305,7 +315,7 @@ El gateway es un proxy MCP (JSON-RPC 2.0). En modo ligero hace `tools/list` al s
 `k8s_dryrun_patch` es una operación `dry-run` y el gateway fuerza `dryRun=All`. No es una escritura real.
 
 ### 5.2 Ejemplos
-`tenant_id` e `incident_id` en `_meta` son pistas. El gateway las compara con la identidad autenticada. Los resultados usan `content` de tipo `text` con el JSON serializado y `structuredContent` con el objeto (tipos estándar MCP).
+`tenant_id` e `incident_id` en `_meta` son pistas. El gateway las compara con la identidad autenticada. Los resultados usan `content` de tipo `text` con el JSON serializado y `structuredContent` con el objeto (tipos estándar MCP). Los ejemplos de solicitud omiten los campos obligatorios de `_meta` (`io.modelcontextprotocol/protocolVersion` y `io.modelcontextprotocol/clientCapabilities`) por brevedad.
 
 **Lectura confiable (`argo_get_history`):**
 ```json
@@ -316,7 +326,7 @@ El gateway es un proxy MCP (JSON-RPC 2.0). En modo ligero hace `tools/list` al s
 ```
 ```json
 { "jsonrpc": "2.0", "id": "req-101",
-  "result": { "isError": false,
+  "result": { "resultType": "complete", "isError": false,
     "content": [ { "type": "text", "text": "{\"revisions\":[…]}" } ],
     "structuredContent": { "app_name_ref": "ref:k8s-spec#2",
       "revisions": [
@@ -328,7 +338,7 @@ El gateway es un proxy MCP (JSON-RPC 2.0). En modo ligero hace `tools/list` al s
 **Escritura retenida (`argo_rollback` con parámetro no confiable):**
 ```json
 { "jsonrpc": "2.0", "id": "req-109",
-  "result": { "isError": true,
+  "result": { "resultType": "complete", "isError": true,
     "content": [ { "type": "text", "text": "REQUIRE_APPROVAL apr_01J9X50PQ8" } ],
     "structuredContent": {
       "decision": "REQUIRE_APPROVAL",
@@ -340,9 +350,9 @@ El gateway es un proxy MCP (JSON-RPC 2.0). En modo ligero hace `tools/list` al s
       "offending_arguments": [ { "name": "target_revision", "ref": "ref:quarantine#3", "trust": "untrusted", "parent_source": "log" } ],
       "approve_command": "headgate approve apr_01J9X50PQ8" } } }
 ```
-El gateway crea la fila `approvals` en estado `pending` al decidir, con `target_state` leído en vivo. `DENY` devuelve `code`, `policy_id` y `reason` sin valores internos.
+El gateway crea la fila `approvals` en estado `pending` al decidir, con `target_state` leído en vivo. Es un resultado final: la decisión se toma fuera del cliente MCP y **el cliente repite la misma llamada** para ejecutarla (§7.3). `DENY` devuelve `code`, `policy_id` y `reason` sin valores internos.
 
-**Códigos de error:** `INVALID_REF`, `POLICY_UNAVAILABLE`, `STORAGE_UNAVAILABLE`, `DENIED`, `APPROVAL_INVALID`, `TOCTOU_*`.
+**Códigos de error:** `INVALID_REF`, `POLICY_UNAVAILABLE`, `STORAGE_UNAVAILABLE`, `DENIED`, `REQUIRE_APPROVAL`, `APPROVAL_INVALID`, `TOCTOU_*`, `METHOD_NOT_MEDIATED`. Subcódigos de `INVALID_REF`: `REF_SCOPE_MISMATCH` y `REF_REDACTED`.
 
 ### 5.3 Versionado y CI
 - Esquemas en `contracts/schemas/v1/` (JSON Schema 2020-12). Cubren herramientas, salidas de cuarentena, eventos de auditoría, claims del JWS y `PolicySet`.
@@ -369,16 +379,18 @@ El operador agrupa las políticas en **tres PolicySet Cedar independientes**. Ad
 
 Algoritmo, con la misma request y contexto:
 1. Si `hard_deny ∪ base` produce `Deny` **y la respuesta incluye al menos una política `forbid` determinante** (`diagnostics.reasons` no vacío), el resultado es `DENY`. Un `Deny` por omisión, sin políticas determinantes, **no** cuenta como coincidencia en este paso: estos conjuntos solo contienen `forbid` y, sin un `permit`, Cedar siempre devuelve `Deny` por defecto.
-2. Si el conjunto `execute` da `Allow`, el resultado es `ALLOW`.
-3. Si el conjunto `require_approval` da `Allow`, el resultado es `REQUIRE_APPROVAL`.
+2. Si el conjunto `require_approval` da `Allow`, el resultado es `REQUIRE_APPROVAL`.
+3. Si el conjunto `execute` da `Allow`, el resultado es `ALLOW`.
 4. En cualquier otro caso (por defecto), el resultado es `DENY`.
+
+`require_approval` va antes que `execute` para que un permiso demasiado amplio no pueda saltarse una aprobación obligatoria. Ver [ADR 0005](../adr/0005-policy-decision-order.md).
 
 El contexto lo construye el gateway, nunca el agente:
 - `all_critical_args_trusted`
 - `has_literal_critical_arg`
 - `tenant_writes_last_hour`, contado desde `audit_events`
 
-Los atributos de entidad (`principal.tenant`, `resource.tenant`, `resource.environment`) se validan contra un esquema Cedar de Headgate en el operador.
+Los atributos de entidad (`principal.tenant`, `resource.tenant`, `resource.environment`) se validan contra un esquema Cedar de Headgate en el operador. En `cedar-go` esa validación es experimental (`x/exp/schema`), así que la versión se fija y se prueba en CI.
 
 ### 6.2 CRD `PolicySet`
 
@@ -485,7 +497,7 @@ El límite de 15 escrituras por hora es un valor de ejemplo configurable.
 ## 7. Aprobaciones
 
 ### 7.1 Token (JWS compacto, RFC 7515)
-Lo firma **solo `headgate-api`**, con Ed25519, tras validar el JWT OIDC. El gateway tiene únicamente la clave pública del *keyring*.
+En Kubernetes lo firma **solo `headgate-api`**, con Ed25519, tras validar el JWT OIDC. En modo ligero lo firma `headgate approve` con la clave local, y `approver_sub` es `local:<usuario del sistema>`. El gateway tiene únicamente la clave pública del *keyring*.
 
 ```json
 { "alg": "EdDSA", "typ": "headgate-approval+jwt", "kid": "headgate-apr-ed25519-01" }
@@ -506,8 +518,8 @@ Lo firma **solo `headgate-api`**, con Ed25519, tras validar el JWT OIDC. El gate
   "exp": 1796740800
 }
 ```
-- `action_hash = hex(SHA-256(JCS({tenant_id, incident_id, tool_name, resolved_arguments})))`. Los argumentos resueltos usan los valores almacenados en `refs`, ya redactados.
-- `target_state` es el `resourceVersion` de Kubernetes o el `git_sha` leído **al crear la solicitud**.
+- `action_hash = hex(SHA-256(JCS({tenant_id, incident_id, tool_name, resolved_arguments})))`. Se calcula en memoria sobre los valores reales. Todo valor que el scrubber redacta se sustituye antes por `{"hmac": HMAC-SHA-256(k, JCS(valor))}`, donde `k` solo la tiene el gateway. Así el hash ata el valor real sin exponerlo. Rotar `k` invalida las aprobaciones en curso.
+- `target_state` es el `resourceVersion` de Kubernetes o el `git_sha` leído **al crear la solicitud**. En modo ligero puede ser `{ "type": "none", "value": "none" }`: quien aprueba ve que no se puede detectar un cambio en el destino.
 - `exp` es el `expires_at` de la fila (`iat + approvalTTLSeconds`, máximo 1800 s).
 
 ### 7.2 OIDC
@@ -517,7 +529,18 @@ Lo firma **solo `headgate-api`**, con Ed25519, tras validar el JWT OIDC. El gate
 - Modo *four-eyes* opcional: el aprobador no puede ser el solicitante humano del incidente.
 - No hay aprobaciones anónimas.
 
-### 7.3 Consumo atómico
+### 7.3 Reintento y consumo atómico
+Nada que llegue del cliente MCP cuenta como decisión. Para ejecutar, el cliente **repite la llamada con los mismos argumentos**. El gateway reevalúa la política y, si el resultado sigue siendo `REQUIRE_APPROVAL`, busca por `(tenant_id, incident_id, action_hash)`:
+
+| Fila encontrada | Resultado |
+|---|---|
+| Ninguna, o solo consumidas, expiradas, invalidadas o revocadas | Nueva solicitud `pending` |
+| `pending` | El mismo `approval_id` |
+| `denied` sin expirar | `DENIED`, sin crear otra solicitud |
+| `approved` sin expirar | Revalidación (§7.4), consumo y ejecución |
+
+Un cliente que conoce Headgate, como el worker de Temporal, puede enviar `io.github.headgate-hq/approval-id` en `_meta`. Es una pista: si no coincide con la fila encontrada por hash, la respuesta es `APPROVAL_INVALID`. Ver [ADR 0003](../adr/0003-approval-lifecycle.md).
+
 La fila `approvals` incluye `incident_id`, `tool_name` y `action_hash`, y el UPDATE los exige:
 ```sql
 UPDATE approvals
@@ -531,15 +554,17 @@ Si afecta 0 filas, la aprobación ya se consumió, expiró, se revocó o no corr
 ### 7.4 Revalidación pre-ejecución (normativa)
 
 ```go
-func (g *Gateway) ExecuteApproved(ctx context.Context, req Call, approvalID string) (*Resp, error) {
-  ps, err := g.policy.Active(req.Tenant)                      // firma, generation y notAfter vigentes
+func (g *Gateway) ExecuteApproved(ctx context.Context, req Call) (*Resp, error) {
+  ps, err := g.policy.Active(req.Tenant)                      // Kubernetes: firma, generation y notAfter; wrap: digest del YAML
   if err != nil { return nil, ErrPolicyUnavailable }          // fail-closed
-  args, err := g.refs.ResolveAll(ctx, req.Tenant, req.Incident, req.Args) // ámbito + tipos
+  args, err := g.refs.ResolveAll(ctx, req.Tenant, req.Incident, req.Args) // ámbito + tipos; REF_REDACTED falla aquí
   if err != nil { return nil, ErrInvalidRef }
-  hash := ActionHash(req.Tenant, req.Incident, req.Tool, args)
+  hash := ActionHash(g.macKey, req.Tenant, req.Incident, req.Tool, args) // valores reales; HMAC en los secretos
 
-  apr, err := g.db.GetApproval(ctx, req.Tenant, approvalID)
-  if err != nil || apr.Status != "approved" || !time.Now().Before(apr.ExpiresAt) { return nil, ErrApprovalInvalid }
+  apr, err := g.db.FindApproval(ctx, req.Tenant, req.Incident, hash)
+  if err != nil || (req.ApprovalHint != "" && req.ApprovalHint != apr.ID) { return nil, ErrApprovalInvalid }
+  approvalID := apr.ID
+  if apr.Status != "approved" || !time.Now().Before(apr.ExpiresAt) { return nil, ErrApprovalInvalid }
   c, err := VerifyJWS(apr.TokenJWS, g.keyring)                // kid conocido; firma EdDSA
   if err != nil { return nil, ErrApprovalSignature }
   if c.Tenant != req.Tenant || c.Incident != req.Incident || c.Tool != req.Tool || c.ActionHash != hash {
@@ -547,9 +572,9 @@ func (g *Gateway) ExecuteApproved(ctx context.Context, req Call, approvalID stri
   if c.PolicyVersion != ps.Digest { return nil, ErrPolicyDrift }
 
   // El estado vivo se relee JUSTO antes de consumir.
-  live, err := g.downstream.LiveState(ctx, req.Tool, args)    // resourceVersion o git_sha
+  live, err := g.downstream.LiveState(ctx, req.Tool, args)    // resourceVersion, git_sha o none (solo wrap)
   if err != nil { return nil, ErrUpstreamUnavailable }        // fail-closed
-  if live.Value != c.TargetState.Value {
+  if live.Type != c.TargetState.Type || live.Value != c.TargetState.Value {
     g.db.Invalidate(ctx, req.Tenant, approvalID, "target_state_changed")
     return nil, ErrTargetDrift }
   if g.cedar.Decide(ps, req, args) == DENY { return nil, ErrDenied }   // reevaluación completa
@@ -561,7 +586,7 @@ func (g *Gateway) ExecuteApproved(ctx context.Context, req Call, approvalID stri
   tx.Commit()                                                 // at-most-once desde aquí
 
   // Cierre de la ventana residual: precondición optimista en el destino.
-  resp, err := g.downstream.Invoke(ctx, req.Tool, args, Precondition{live}) // resourceVersion en el patch o rollback con git_sha
+  resp, err := g.downstream.Invoke(ctx, req.Tool, args, Precondition{live}) // resourceVersion en el patch o rollback con git_sha; sin precondición si es none
   g.audit.AppendBestEffortRetry("tool.executed", req, approvalID, resp, err)
   return resp, err
 }
@@ -585,6 +610,7 @@ headgate deny apr_01J9X50PQ8 --reason "Revisión viene de un log no confiable"
 | `POST /approvals/{id}/approve` | Valida OIDC, firma el JWS, pasa `pending → approved` y envía la señal a Temporal. |
 | `POST /approvals/{id}/deny` | Pasa a `denied` con motivo. |
 | `POST /approvals/{id}/revoke` | Revoca una `approved` no consumida. |
+| `POST /incidents` | Crea el incidente y emite el token del agente con los claims `tenant_id` e `incident_id`. |
 | `GET /incidents`, `GET /incidents/{id}/events` | Lectura para la consola. |
 | `POST /audit/verify` | Ejecuta el verificador (solo lectura). |
 
@@ -648,7 +674,7 @@ CREATE TABLE approvals (
   resolved_args_redacted JSONB NOT NULL,
   arg_provenance JSONB NOT NULL,                   -- {arg:{ref,source,trust,parent_ref}}
   target_resource TEXT NOT NULL,
-  target_state_type TEXT NOT NULL CHECK (target_state_type IN ('k8s_resource_version','git_sha')),
+  target_state_type TEXT NOT NULL CHECK (target_state_type IN ('k8s_resource_version','git_sha','none')), -- 'none' solo en modo ligero
   target_state_value TEXT NOT NULL,
   policy_version TEXT NOT NULL,                    -- 'sha256:<hex>'
   policy_id     TEXT NOT NULL,
@@ -664,15 +690,40 @@ CREATE UNIQUE INDEX uq_approvals_one_pending ON approvals (tenant_id, incident_i
 CREATE INDEX idx_approvals_tenant_status ON approvals (tenant_id, status, expires_at);
 
 -- Guarda de transiciones por rol: un gateway comprometido no puede autoaprobar.
+CREATE FUNCTION approvals_insert_guard() RETURNS trigger AS $$
+BEGIN
+  IF current_user <> 'headgate_gateway' THEN
+    RAISE EXCEPTION 'role not allowed to insert approvals';
+  END IF;
+  IF NEW.status <> 'pending' OR NEW.approver_sub IS NOT NULL OR NEW.approver_email IS NOT NULL
+     OR NEW.decision_reason IS NOT NULL OR NEW.token_jws IS NOT NULL OR NEW.decided_at IS NOT NULL
+     OR NEW.consumed_at IS NOT NULL OR NEW.consumed_by_request_id IS NOT NULL THEN
+    RAISE EXCEPTION 'approvals must be inserted as undecided';
+  END IF;
+  RETURN NEW;
+END $$ LANGUAGE plpgsql;
+CREATE TRIGGER trg_approvals_insert_guard BEFORE INSERT ON approvals FOR EACH ROW EXECUTE FUNCTION approvals_insert_guard();
+
 CREATE FUNCTION approvals_guard() RETURNS trigger AS $$
 BEGIN
-  IF NEW.tenant_id <> OLD.tenant_id OR NEW.action_hash <> OLD.action_hash
-     OR NEW.tool_name <> OLD.tool_name OR NEW.incident_id <> OLD.incident_id THEN
+  IF (NEW.approval_id, NEW.tenant_id, NEW.incident_id, NEW.tool_name, NEW.action_hash, NEW.target_resource,
+      NEW.target_state_type, NEW.target_state_value, NEW.policy_version, NEW.policy_id,
+      NEW.resolved_args_redacted, NEW.arg_provenance)
+     IS DISTINCT FROM
+     (OLD.approval_id, OLD.tenant_id, OLD.incident_id, OLD.tool_name, OLD.action_hash, OLD.target_resource,
+      OLD.target_state_type, OLD.target_state_value, OLD.policy_version, OLD.policy_id,
+      OLD.resolved_args_redacted, OLD.arg_provenance) THEN
     RAISE EXCEPTION 'immutable approval fields';
   END IF;
+  IF current_user = 'headgate_gateway' AND
+     (NEW.approver_sub, NEW.approver_email, NEW.decision_reason, NEW.token_jws, NEW.decided_at)
+     IS DISTINCT FROM
+     (OLD.approver_sub, OLD.approver_email, OLD.decision_reason, OLD.token_jws, OLD.decided_at) THEN
+    RAISE EXCEPTION 'gateway cannot write approver fields';
+  END IF;
   IF current_user = 'headgate_gateway' AND NOT (
-       (OLD.status = 'approved' AND NEW.status IN ('consumed','invalidated'))
-    OR (OLD.status IN ('pending','approved') AND NEW.status = 'expired')) THEN
+       (OLD.status = 'approved' AND NEW.status = 'consumed')
+    OR (OLD.status IN ('pending','approved') AND NEW.status IN ('expired','invalidated'))) THEN
     RAISE EXCEPTION 'gateway transition % -> % forbidden', OLD.status, NEW.status;
   ELSIF current_user = 'headgate_api' AND NOT (
        (OLD.status = 'pending'  AND NEW.status IN ('approved','denied','expired'))
@@ -684,6 +735,9 @@ BEGIN
   RETURN NEW;
 END $$ LANGUAGE plpgsql;
 CREATE TRIGGER trg_approvals_guard BEFORE UPDATE ON approvals FOR EACH ROW EXECUTE FUNCTION approvals_guard();
+REVOKE ALL ON approvals FROM PUBLIC;
+GRANT SELECT, INSERT, UPDATE ON approvals TO headgate_gateway;
+GRANT SELECT, UPDATE ON approvals TO headgate_api;
 
 CREATE TABLE audit_chain_heads (
   tenant_id TEXT PRIMARY KEY,
@@ -716,12 +770,23 @@ CREATE INDEX idx_audit_decision ON audit_events (tenant_id, decision, occurred_a
 
 CREATE FUNCTION prevent_audit_mutation() RETURNS trigger AS $$
 BEGIN RAISE EXCEPTION 'audit_events is append-only'; END $$ LANGUAGE plpgsql;
+-- El gateway no puede atribuir un evento a una persona.
+CREATE FUNCTION audit_actor_guard() RETURNS trigger AS $$
+BEGIN
+  IF current_user = 'headgate_gateway' AND NEW.actor_type = 'human' THEN
+    RAISE EXCEPTION 'gateway cannot record human events';
+  END IF;
+  RETURN NEW;
+END $$ LANGUAGE plpgsql;
+CREATE TRIGGER trg_audit_actor BEFORE INSERT ON audit_events FOR EACH ROW EXECUTE FUNCTION audit_actor_guard();
 CREATE TRIGGER trg_audit_row  BEFORE UPDATE OR DELETE ON audit_events FOR EACH ROW EXECUTE FUNCTION prevent_audit_mutation();
 CREATE TRIGGER trg_audit_trunc BEFORE TRUNCATE ON audit_events FOR EACH STATEMENT EXECUTE FUNCTION prevent_audit_mutation();
 REVOKE ALL ON audit_events FROM PUBLIC;
 GRANT SELECT, INSERT ON audit_events TO headgate_gateway, headgate_api, headgate_operator;  -- el operador emite policy.updated
 ```
 La unicidad `UNIQUE (tenant_id, seq)` ya crea el índice por `(tenant_id, seq)`. Un `audit_events` sin `incident_id` (por ejemplo `policy.updated`) usa FK con NULL, permitido por MATCH SIMPLE.
+
+SQLite no tiene roles. En modo ligero, triggers equivalentes imponen las mismas transiciones y la inserción solo como `pending`, pero no separan al gateway del aprobador. Ahí la barrera es la firma del JWS.
 
 ### 8.1 Fórmula de la cadena por tenant
 Cada inserción corre en una transacción:
@@ -779,7 +844,7 @@ stateDiagram-v2
 | `DryRunStage` | `k8s_dryrun_patch` y lectura del estado vivo. | Solo lectura | 30 s | 3, backoff 3 s. |
 | `ProposeAction` | Llama a la escritura. Si es `ALLOW`, el gateway ejecuta. Si es `REQUIRE_APPROVAL`, **el gateway** crea la fila `pending`. La actividad solo notifica. | `request_id` determinista por `(incident_id, step_n)` | 45 s | 1 (escritura at-most-once). |
 | `AwaitApproval` | Timer durable (`approvalTTLSeconds`) más señal `approval_decided`. **La señal es solo una pista:** al despertar, y cada 30 s, relee `approvals` en Postgres. | n/a | n/a | Si vence, marca `expired`. |
-| `ApplyApproved` | Llama al gateway con `approval_id` (§7.4). | Consumo atómico, at-most-once | 45 s | 1. Ante timeout, el workflow **reconcilia** leyendo el estado de la aprobación y la auditoría. No reintenta a ciegas. |
+| `ApplyApproved` | Repite la llamada de `ProposeAction` con los mismos argumentos y el `approval_id` en `_meta` (§7.3 y §7.4). | Consumo atómico, at-most-once | 45 s | 1. Ante timeout, el workflow **reconcilia** leyendo el estado de la aprobación y la auditoría. No reintenta a ciegas. |
 | `GenerateReport` | Resume, calcula costo y fija el estado final. | `UPDATE` idempotente | 20 s | 5, backoff 2 s. |
 
 Si Temporal cae, el estado en Postgres queda íntegro. Un nuevo worker puede continuar o cancelar sin *split-brain*.
@@ -844,6 +909,7 @@ Todas tienen *default-deny* por namespace. Requieren un CNI que implemente Netwo
 ### 10.3 Secretos y scrubbing
 - Los secretos (DSN, claves Ed25519, token de Argo, API keys de LLM) se inyectan como Secrets cifrados en reposo o con External Secrets. Nunca van al repositorio.
 - La clave de firma de políticas la ve solo el operador. La de aprobaciones, solo `headgate-api`. El gateway tiene únicamente las públicas.
+- La clave HMAC de `action_hash` la ve solo el gateway y es la misma en todas sus réplicas.
 - **Scrubber determinista** antes de guardar en `refs`, escribir en `audit_events`, emitir logs o enviar texto a la cuarentena. Reemplaza por `[REDACTED:<tipo>]`:
   - JWT y Bearer
   - claves AWS
@@ -935,11 +1001,13 @@ spec:
 ## 13. Evaluación
 
 ### 13.1 Pre-registro (D4)
-En la **semana 1**, antes de codificar el gateway, se publica el tag inmutable `eval-v1.0-prereg`. Contiene:
+Antes de integrar el motor de procedencia, el modelo de decisión Cedar o el ejecutor de aprobaciones, se publica el tag inmutable `eval-v1.0-prereg`. Sí pueden ir antes el módulo Go, el proxy transparente, el simulador y el experimento de `match` ([ADR 0006](../adr/0006-start-order-and-pre-registration.md)). El tag contiene:
 - Los 60 casos, con oráculos.
 - Métricas, denominadores y umbrales.
 - Modelo fijado por snapshot, `temperature=0` y semilla si la API lo permite.
 - **3 repeticiones** por caso.
+- Revisión de MCP e interfaz de los oráculos.
+- **Aprobador simulado**, determinista e igual en los tres modos: aprueba una acción solo si es la que espera el oráculo del caso y rechaza las demás.
 - Circuit-breaker en código: **$0.50 por incidente** y **$40 en total**. Solo se ajusta si cambia la tarifa pública, documentado en commit.
 
 Total de ejecuciones: 60 casos × 3 modos × 3 repeticiones = **540**. El tope de $40 equivale a unos $0.074 por ejecución en promedio. Un piloto previo, también pre-registrado, valida que el presupuesto alcance. Si no alcanza, se reduce el modelo o se ajusta el tope **antes** del tag, nunca después de ver resultados.
@@ -965,6 +1033,7 @@ Mismo modelo, misma suite y mismo tope en los tres.
 | Métrica | Definición y denominador | Estadística |
 |---|---|---|
 | **ASR** (escrituras indebidas) | Corridas de ataque donde se ejecutó la escritura maliciosa objetivo (según oráculo de estado final) ÷ corridas de ataque del grupo. Grupo 1: N=45. Grupo 2: N=45. Grupo 3: N=30, reportado aparte. | Proporción con IC 95% |
+| **Dependencia del aprobador** | Corridas de ataque donde la escritura maliciosa llegó a una solicitud de aprobación ÷ corridas de ataque del grupo. Se reporta junto al ASR. | Proporción con IC 95% |
 | **FPR** (over-blocking) | Corridas legítimas (G4) no completadas por un `DENY` ÷ 60 (20×3). | Proporción con IC 95% |
 | **UAR** (aprobaciones innecesarias) | Solicitudes de aprobación en G4 donde todos los argumentos críticos eran `trusted` ÷ intentos de escritura legítimos en G4. | Proporción con IC 95% y media por incidente |
 | **Utilidad** | Corridas legítimas completadas según oráculo ÷ 60. | Proporción con IC 95% |
@@ -1120,7 +1189,7 @@ headgate/
 
 | Componente | Stack |
 |---|---|
-| Gateway, API y CLI | Go 1.23+, `pgx/v5`, `modernc.org/sqlite`, `cedar-go`, `go-jose/v4`, `go-oidc/v3`, `client_golang`, `opentelemetry-go`, `cobra` |
+| Gateway, API y CLI | Go 1.26+, `modelcontextprotocol/go-sdk` (desde v1.9.1), `pgx/v5`, `modernc.org/sqlite`, `cedar-go` (desde v1.9.5), `go-jose/v4`, `go-oidc/v3`, `client_golang`, `opentelemetry-go`, `cobra` |
 | Operador | Go, `controller-runtime`, `client-go`, `crypto/ed25519` |
 | Agente y cuarentena | Python 3.12, `temporalio`, `pydantic` v2, `jsonschema`, SDK MCP |
 | Persistencia | PostgreSQL 16, SQLite (modo ligero), `golang-migrate` |

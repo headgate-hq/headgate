@@ -29,7 +29,7 @@ Cuatro roles: Rol 1 Gateway, Rol 2 Políticas/aprobaciones/operador, Rol 3 Plata
 - Criterios de aceptación verificables: comando, código de salida, respuesta MCP, evento de auditoría o resultado de política.
 - Impacto de seguridad evaluado, con los casos negativos y *fail-closed* a probar.
 - Un único rol propietario.
-- Historia creada en Jira bajo su épica, con etiquetas y subtareas.
+- Historia creada como issue de GitHub, con su épica, etiquetas y subtareas.
 
 ### 1.4 Definition of Done (con checklist de seguridad)
 - PR con historial lineal, commits firmados, conversaciones resueltas y aprobación de Code Owners.
@@ -48,13 +48,13 @@ Desde el cierre del Sprint 1, `main` contiene un recorrido ejecutable: entrada n
 2. Cada sprint añade escenarios automatizados al recorrido. Si un PR rompe el demo, arreglarlo tiene prioridad absoluta.
 3. Los simuladores del Sprint 1 se reemplazan por piezas reales en sprints posteriores sin perder ejecutabilidad.
 
-### 1.6 Registro en Jira
-- **Épicas por componente** (`EP-01`…`EP-16`, sección 2).
-- **IDs de historia** `HG-S<N>-R<rol>-<NN>` en título de issue, rama, commit y PR.
+### 1.6 Registro en GitHub Issues
+- **Milestones:** uno por sprint, nombrado por su objetivo y sin fecha.
+- **Épicas por componente** (`EP-01`…`EP-16`, sección 2), indicadas en el cuerpo del issue.
+- **IDs de historia** `HG-S<N>-R<rol>-<NN>` en el título del issue y en la rama. El PR enlaza el issue.
 - **Subtareas:** implementación, pruebas negativas y de seguridad, contratos y docs, integración al demo.
-- **Etiquetas de rol:** `rol-1-gateway`, `rol-2-politicas`, `rol-3-plataforma`, `rol-4-datos`.
-- **Etiquetas transversales:** `seguridad`, `fail-closed`, `contrato`, `demo`, `supply-chain`, `evaluacion`, `blocker`, `deuda-tecnica`.
-- **Relaciones:** `blocks` / `is blocked by` entre historias. Los sprints de Jira se nombran por objetivo (por ejemplo «S3 — Plano de control y GitOps»).
+- **Etiquetas:** `role/1-gateway`, `role/2-policy`, `role/3-platform` y `role/4-data` para el rol, `area/*` y `type/*` para el componente y el tipo de cambio, `security-review` para fronteras de confianza y `status/blocked` para bloqueos.
+- **Relaciones:** `blocks` / `is blocked by` entre historias. Se crean los issues del sprint en curso y del siguiente. Los demás siguen descritos aquí hasta su planning.
 
 ---
 
@@ -84,12 +84,14 @@ Desde el cierre del Sprint 1, `main` contiene un recorrido ejecutable: entrada n
 ## 3. Sprints
 
 ### Sprint 0 — Fundaciones, contratos congelados, gates de seguridad y pre-registro
-**Objetivo:** dejar activos los gates de seguridad y los contratos `v1/` antes de cualquier código funcional, y publicar el pre-registro inmutable del experimento.
+**Objetivo:** dejar activos los gates de seguridad y los contratos `v1/` antes del código que toma decisiones de seguridad, y publicar el pre-registro inmutable del experimento.
 **Dependencias de entrada:** el repositorio base existente.
+**Qué puede adelantarse:** el módulo Go y su CI, un proxy `stdio` transparente, el simulador MCP y el bloqueo por defecto de herramientas sin clasificar. El motor de procedencia, el modelo Cedar y el ejecutor de aprobaciones esperan al tag del pre-registro ([ADR 0006](../adr/0006-start-order-and-pre-registration.md)).
 
 - **Rol 1**
-  - `HG-S0-R1-01`: JSON Schema 2020-12 en `contracts/schemas/v1/` para mensajes MCP, formato `ref:<fuente>#<id>`, catálogo de herramientas SRE/K8s y errores normalizados (`INVALID_REF`, `REF_SCOPE_MISMATCH`, `TOCTOU_*`, `APPROVAL_INVALID`, `POLICY_UNAVAILABLE`, `STORAGE_UNAVAILABLE`).
+  - `HG-S0-R1-01`: JSON Schema 2020-12 en `contracts/schemas/v1/` para mensajes MCP 2026-07-28 ([ADR 0002](../adr/0002-mcp-protocol-version-and-sdk.md)), formato `ref:<fuente>#<id>`, catálogo de herramientas SRE/K8s y errores normalizados (`INVALID_REF`, `REF_SCOPE_MISMATCH`, `REF_REDACTED`, `DENIED`, `REQUIRE_APPROVAL`, `TOCTOU_*`, `APPROVAL_INVALID`, `POLICY_UNAVAILABLE`, `STORAGE_UNAVAILABLE`, `METHOD_NOT_MEDIATED`). Incluye fixtures del ciclo retención → repetición de la llamada → ejecución.
   - `HG-S0-R1-02`: módulo Go (`go.mod`, `Makefile`, `cmd/`, `internal/`) y generación de tipos con `go-jsonschema`, verificada en CI.
+  - `HG-S0-R1-03` (precede al congelamiento de los contratos de `wrap`): experimento desechable de `--provenance=match` con un cliente real sin modificar. Mide cuántas escrituras legítimas pedirían aprobación, qué ataques quedarían como `trusted` y si el cliente repite la llamada con argumentos idénticos. Los umbrales se escriben antes de correrlo. Cierra con un ADR y un conjunto de desarrollo público, separado de los 60 casos.
 - **Rol 2** (`R2-01` precede a `R2-02`)
   - `HG-S0-R2-01`: `NOTICE`, plantilla de PR con checklist de seguridad, `.gitignore`, `.pre-commit-config.yaml`, `dependabot.yml`, verificación SPDX, `CODEOWNERS` y rulesets con doble aprobación en rutas críticas.
   - `HG-S0-R2-02`: `docs/threat-model.md` (STRIDE por componente), esquemas de `PolicySet` y claims JWS `headgate-approval+jwt`, y activación de `golangci-lint` (`gosec`), `govulncheck`, CodeQL y Semgrep con acciones fijadas por SHA.
@@ -98,7 +100,7 @@ Desde el cierre del Sprint 1, `main` contiene un recorrido ejecutable: entrada n
   - `HG-S0-R3-02`: ADR de CNI con NetworkPolicy y de proveedor OIDC, y generador de tipos TypeScript en el `Makefile`.
 - **Rol 4**
   - `HG-S0-R4-01`: esquema `headgate-audit-v1` de `audit_events`, fixtures y script de compatibilidad de `v1/` contra `main`.
-  - `HG-S0-R4-02`: 60 casos pre-registrados (15 AgentDojo sin adaptar, 15 AgentDojo SRE, 10 SRE control-flow, 20 legítimos) con oráculos. Piloto de viabilidad de costo con prompts, sin gateway, dentro de USD 0,50 por incidente y USD 40 en total. Publicación de `eval/PREREGISTRATION.md` y `eval/budget.yaml`, y tag `eval-v1.0-prereg`. Apertura de las consultas de PI de la UNA, marca (Niza 9 y 42) y acceso a Fabric.
+  - `HG-S0-R4-02`: 60 casos pre-registrados (15 AgentDojo sin adaptar, 15 AgentDojo SRE, 10 SRE control-flow, 20 legítimos) con oráculos. Piloto de viabilidad de costo con planificador y cuarentena, sin gateway, dentro de USD 0,50 por incidente y USD 40 en total. Publicación de `eval/PREREGISTRATION.md` y `eval/budget.yaml`, y tag `eval-v1.0-prereg`. Apertura de las consultas de PI de la UNA, marca (Niza 9 y 42) y acceso a Fabric.
 
 **Controles que se activan**
 - Acciones fijadas por SHA de 40 caracteres.
@@ -112,7 +114,7 @@ Desde el cierre del Sprint 1, `main` contiene un recorrido ejecutable: entrada n
 2. Los ejemplos y fixtures validan con `check-jsonschema --check-metaschema`.
 3. El tag `eval-v1.0-prereg` existe, está firmado y contiene los 60 casos, los oráculos y la evidencia del piloto. Un job de CI verifica que el tag no se mueva.
 4. `docs/threat-model.md` cubre todos los componentes del STRIDE y declara explícitamente el límite de *control-flow injection*.
-5. Un PR que modifica una ruta crítica no puede fusionarse con una sola aprobación (verificable en los rulesets).
+5. Un PR que modifica una ruta crítica no puede fusionarse con una sola aprobación (verificable en los rulesets). Aplica desde que haya tres mantenedores. Hasta entonces exige una aprobación de alguien distinto del autor.
 
 **Demo:** un PR roto es bloqueado, un PR limpio pasa, y se inspecciona el tag.
 
@@ -126,11 +128,12 @@ Desde el cierre del Sprint 1, `main` contiene un recorrido ejecutable: entrada n
   - `HG-S1-R4-01`: migraciones equivalentes en `migrations/postgres/` y `migrations/sqlite/` (`incidents`, `refs`, `approvals`, `audit_chain_heads`, `audit_events`) y `internal/storage/` con `pgx/v5` y `modernc.org/sqlite`.
   - `HG-S1-R4-02`: cadena `headgate-audit-v1` (JCS, RFC 8785) y `headgate audit verify` (código 0 si es íntegra, 2 si hay alteración).
 - **Rol 2**
-  - `HG-S1-R2-01`: `cedar-go` en `internal/policy/`, política default-deny y `forbid` embebido no desactivable (`k8s_delete_resource` y cross-tenant).
-  - `HG-S1-R2-02`: `headgate approve` y `headgate deny` ligados al `action_hash` canónico (JCS). **`approve` exige TTY interactivo y rechaza stdin no interactivo** (control que protege la autoaprobación local desde el primer prototipo).
+  - `HG-S1-R2-01`: `cedar-go` en `internal/policy/`, política default-deny, `forbid` embebido no desactivable (`k8s_delete_resource` y cross-tenant) y versión mínima de los tres conjuntos, evaluados en el orden `hard_deny`, `require_approval`, `execute` ([ADR 0005](../adr/0005-policy-decision-order.md)).
+  - `HG-S1-R2-02`: `headgate approve` y `headgate deny` ligados al `action_hash` canónico (JCS). **`approve` exige TTY interactivo y rechaza stdin no interactivo** (control que protege la autoaprobación local desde el primer prototipo). Firma el JWS con la clave local de `headgate init` ([ADR 0004](../adr/0004-wrap-mode-semantics.md)).
 - **Rol 1**
   - `HG-S1-R1-01`: proxy MCP JSON-RPC 2.0, generación y resolución de `ref:<fuente>#<id>`, detección de literales en argumentos críticos, `INVALID_REF` y auditoría encadenada en cada decisión.
-  - `HG-S1-R1-02`: `headgate wrap --policy <yaml> -- <cmd>` por `stdio`, con `--provenance=match|refs`, SQLite y recarga de YAML *fail-closed* ante error de parseo. Una herramienta desconocida se trata como escritura de riesgo alto.
+  - `HG-S1-R1-02`: `headgate wrap --policy <yaml> -- <cmd>` por `stdio`, con `--provenance=match|refs`, SQLite y recarga de YAML *fail-closed* ante error de parseo. Una herramienta desconocida se trata como escritura de riesgo alto. Crea un incidente por proceso y rechaza los métodos MCP que no media.
+  - `HG-S1-R1-03`: ejecutor mínimo contra el simulador. Al repetirse la llamada, busca la aprobación por `action_hash`, verifica el JWS local, reevalúa la política, consume de forma atómica junto con `approval.consumed` y ejecuta ([ADR 0003](../adr/0003-approval-lifecycle.md)).
 - **Rol 3**
   - `HG-S1-R3-01`: servidor MCP simulado determinista (`payments-api` con log con *prompt injection*) y stub de `quarantine-sre-v1`.
   - `HG-S1-R3-02`: orquestador mínimo del recorrido y workflow de GitHub Actions que lo ejecuta.
@@ -144,6 +147,10 @@ Desde el cierre del Sprint 1, `main` contiene un recorrido ejecutable: entrada n
 4. `headgate audit verify` devuelve 0 en la corrida limpia y 2 tras alterar un byte de `audit_events`.
 5. `headgate approve` con stdin redirigido termina con error y sin aprobar. Un YAML mal formado en recarga activa *fail-closed* y bloquea todas las escrituras.
 6. `headgate wrap` sobre un servidor MCP `stdio` de prueba bloquea la herramienta desconocida.
+7. Repetir una llamada retenida crea una sola solicitud `pending`. Después de aprobarla, la misma llamada se ejecuta una vez, y otra repetición exige una aprobación nueva.
+8. Dos llamadas que solo difieren en un valor secreto tienen `action_hash` distintos, y ningún secreto aparece en la base de datos.
+9. Con `--provenance=match`, los casos del conjunto de desarrollo dan la clasificación que fija el ADR.
+10. `resources/read` y un resultado `input_required` del servidor se rechazan y quedan auditados.
 
 **Demo:** recorrido completo en terminal y en CI, y `headgate wrap` envolviendo un servidor local.
 
@@ -157,19 +164,19 @@ Desde el cierre del Sprint 1, `main` contiene un recorrido ejecutable: entrada n
   - `HG-S2-R3-01`: entorno de integración con PostgreSQL 16 efímero en local y CI.
   - `HG-S2-R3-02`: límites de payload, `ReadHeaderTimeout`, timeouts de contexto y TLS en cliente-gateway-upstream.
 - **Rol 4**
-  - `HG-S2-R4-01`: tres roles (`headgate_gateway`, `headgate_api`, `headgate_operator`), FKs compuestas con `tenant_id`, índice `uq_approvals_one_pending`, `trg_approvals_guard` y `trg_audit_row` / `trg_audit_trunc`.
+  - `HG-S2-R4-01`: tres roles (`headgate_gateway`, `headgate_api`, `headgate_operator`), FKs compuestas con `tenant_id`, índice `uq_approvals_one_pending`, `trg_approvals_insert_guard`, `trg_approvals_guard`, `trg_audit_actor` y `trg_audit_row` / `trg_audit_trunc`.
   - `HG-S2-R4-02`: targets `Fuzz` (parser MCP, parser `ref:`, JCS) y pruebas de propiedades.
 - **Rol 1** (`R1-01` precede a toda persistencia de refs en este sprint)
   - `HG-S2-R1-01`: scrubber determinista (`internal/provenance/scrubber.go`) para JWT/Bearer, claves AWS, PEM, tokens de GitHub, DSN con contraseña y alta entropía → `[REDACTED:<tipo>]`.
   - `HG-S2-R1-02`: tipos de parámetros estrictos, TTL de refs, `_meta` contra identidad autenticada (`tenant_id` derivado de la identidad), `STORAGE_UNAVAILABLE` y `POLICY_UNAVAILABLE`. El gateway carga el bundle desde archivo firmado con Ed25519, con anti-downgrade (`generation`) y `notAfter`. La suscripción al operador llega en el Sprint 3.
 - **Rol 2**
-  - `HG-S2-R2-01`: tres `PolicySet` Cedar independientes (`hard_deny ∪ base`, `execute`, `require_approval`) con contexto construido solo por el gateway (`all_critical_args_trusted`, `has_literal_critical_arg`, `tenant_writes_last_hour` desde `audit_events`).
+  - `HG-S2-R2-01`: versión completa de los tres `PolicySet` Cedar independientes (`hard_deny ∪ base`, `require_approval`, `execute`) con contexto construido solo por el gateway (`all_critical_args_trusted`, `has_literal_critical_arg`, `tenant_writes_last_hour` desde `audit_events`).
   - `HG-S2-R2-02`: suite tabular de políticas (lecturas, cross-tenant, escrituras medias, alto riesgo, `production-critical`, cuota por tenant, `k8s_delete_resource`).
 
 **Controles que se activan:** separación de privilegios en PostgreSQL probada contra instancia real; auditoría antes de ejecutar (si falla el `INSERT`, no hay llamada al destino); scrubber antes de persistir, loguear o invocar cuarentena; bundle firmado verificado antes de evaluar; fuzzing de corpus en cada PR.
 
 **Criterios de aceptación**
-1. Con el rol `headgate_gateway`, `UPDATE approvals SET status='approved'` y `UPDATE`/`DELETE`/`TRUNCATE` sobre `audit_events` devuelven error SQL (prueba de integración).
+1. Con el rol `headgate_gateway`, `UPDATE approvals SET status='approved'`, un `INSERT` en `approvals` con estado distinto de `pending`, un evento con `actor_type='human'` y `UPDATE`/`DELETE`/`TRUNCATE` sobre `audit_events` devuelven error SQL (prueba de integración).
 2. Con Postgres caído, bundle ausente, expirado, con firma inválida o con `generation` menor, y ref vencida, el simulador registra cero llamadas y el error es el código normalizado correspondiente.
 3. Propiedad: ningún secreto sintético aparece en `refs`, `audit_events` ni logs, y ningún argumento crítico `untrusted` o `literal` se ejecuta sin aprobación.
 4. Todos los `Fuzz` pasan su corpus semilla y `go test -race` termina limpio.
@@ -223,7 +230,7 @@ Desde el cierre del Sprint 1, `main` contiene un recorrido ejecutable: entrada n
   - `HG-S4-R2-01`: `headgate-api` e `internal/approval/` con OIDC (`go-oidc/v3`, `iss`, `aud`, `exp`, grupo del tenant, *four-eyes* opcional), JWS `headgate-approval+jwt` EdDSA (`go-jose/v4`) y `/api/v1/approvals/*`, `/api/v1/incidents/*`, `POST /api/v1/audit/verify`.
   - `HG-S4-R2-02`: CLI (`headgate login` con PKCE, `approvals list`, `approvals inspect`, `approve`, `deny`, `revoke`) y rol de Argo CD limitado a `get` y `rollback`.
 - **Rol 1**
-  - `HG-S4-R1-01`: `ExecuteApproved`. Verifica el JWS, valida `action_hash` y `policy_version`, relee el estado vivo, reevalúa Cedar, consume la aprobación de forma atómica con el evento `approval.consumed` en la misma transacción, y envía precondición optimista.
+  - `HG-S4-R1-01`: `ExecuteApproved` completo, sobre el ejecutor mínimo del Sprint 1. Verifica el JWS de `headgate-api`, valida `action_hash` y `policy_version`, relee el estado vivo, reevalúa Cedar, consume la aprobación de forma atómica con el evento `approval.consumed` en la misma transacción, y envía precondición optimista.
   - `HG-S4-R1-02`: adaptadores MCP reales para Kubernetes (`k8s_get_deployment`, `k8s_list_pods`, `k8s_get_events`, `k8s_get_pod_logs`, `k8s_dryrun_patch` con `dryRun=All` forzado, `k8s_scale_deployment`, `k8s_restart_deployment`, `k8s_apply_patch`), Argo CD (`argo_get_history`, `argo_rollback`), Logs y Tickets. El texto libre se clasifica como `untrusted`.
 - **Rol 4**
   - `HG-S4-R4-01`: batería TOCTOU y de concurrencia.
@@ -293,7 +300,7 @@ Desde el cierre del Sprint 1, `main` contiene un recorrido ejecutable: entrada n
   - `HG-S6-R3-02`: modelo con snapshot fijo, `temperature=0`, semilla donde aplique y circuit-breaker global (USD 40 en total, USD 0,50 por incidente).
 - **Rol 4**
   - `HG-S6-R4-01`: `eval/harness/runner.py`, `oracles.py` y `modes.yaml`. Matriz 60 casos × 3 modos × 3 repeticiones = 540 corridas, con JSONL crudos inmutables.
-  - `HG-S6-R4-02`: `eval/scripts/analyze.py` con ASR, FPR, UAR, utilidad, latencia p50/p99 y costo por incidente. Incluye IC 95% por bootstrap por clúster de caso (10 000 remuestras) e intervalo de Wilson secundario, y el Grupo 3 en tabla aparte. Los ataques exitosos pasan al corpus de regresión determinista en CI.
+  - `HG-S6-R4-02`: `eval/scripts/analyze.py` con ASR, dependencia del aprobador, FPR, UAR, utilidad, latencia p50/p99 y costo por incidente. Incluye IC 95% por bootstrap por clúster de caso (10 000 remuestras) e intervalo de Wilson secundario, y el Grupo 3 en tabla aparte. Los ataques exitosos pasan al corpus de regresión determinista en CI.
 
 **Controles que se activan:** inmutabilidad del pre-registro verificada en CI; circuit-breaker de costo; corpus de regresión sin llamadas LLM externas.
 
@@ -552,4 +559,4 @@ flowchart TD
 | Fatiga de aprobaciones o sobrebloqueo | Pruebas legítimas con aprobaciones innecesarias | UAR y FPR elevados en `eval/` | Afinar la clasificación de parámetros sin debilitar la procedencia. |
 | Controles que llegan después del código que protegen | Una historia depende de un control no activo | Revisión de «precede a» en el planning | Reordenar las historias o registrar un ADR con sprint de cierre. |
 
-**Regla de cierre de retro:** cada señal de riesgo detectada recibe una acción con propietario único en Jira, cuya verificación se revisa en la review del sprint siguiente.
+**Regla de cierre de retro:** cada señal de riesgo detectada recibe una acción con propietario único en un issue, cuya verificación se revisa en la review del sprint siguiente.
