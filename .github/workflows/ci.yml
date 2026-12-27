@@ -81,7 +81,8 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install tools (hashes verified)
-        run: pip install --require-hashes --only-binary :all: -r tools/contracts/requirements.txt
+        run: |
+          pip install --require-hashes --only-binary :all: -r tools/contracts/requirements.txt
       - name: Lint and test the checker
         run: |
           set -euo pipefail
