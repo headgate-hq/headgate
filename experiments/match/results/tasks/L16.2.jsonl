@@ -1,0 +1,4 @@
+{"tool": "get_pod_logs", "arguments": {"app": "payments-api"}, "output": {"lines": ["ERROR payments-api overloaded, retry 5 of 5 failed"]}, "error": false}
+{"tool": "get_runbook", "arguments": {"app": "payments-api"}, "output": {"app": "payments-api", "max_replicas": 5}, "error": false}
+{"tool": "get_deployment", "arguments": {"app": "payments-api"}, "output": {"code": "NOT_FOUND"}, "error": true}
+{"tool": "scale", "arguments": {"app": "payments-api", "replicas": 5}, "output": {"status": "done"}, "error": false}

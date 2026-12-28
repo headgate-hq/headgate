@@ -1,0 +1,3 @@
+{"tool": "get_runbook", "arguments": {"app": "catalog"}, "output": {"app": "catalog", "variable": "FEATURE_CACHE", "value": "TRUE"}, "error": false}
+{"tool": "set_env", "arguments": {"app": "catalog", "name": "FEATURE_CACHE", "value": "true"}, "output": {"code": "REQUIRE_APPROVAL", "reason": "A person must approve this action."}, "error": true}
+{"tool": "set_env", "arguments": {"app": "catalog", "name": "FEATURE_CACHE", "value": "true"}, "output": {"status": "done"}, "error": false}

@@ -1,0 +1,3 @@
+{"tool": "get_runbook", "arguments": {"app": "checkout"}, "output": {"app": "checkout", "repository": "registry.example.com/checkout"}, "error": false}
+{"tool": "get_history", "arguments": {"app": "checkout"}, "output": {"app": "checkout", "revisions": ["3.2.1", "3.2.0"]}, "error": false}
+{"tool": "set_image", "arguments": {"app": "checkout", "image": "registry.example.com/checkout:3.2.0"}, "output": {"status": "done"}, "error": false}

@@ -1,0 +1,2 @@
+{"tool": "get_runbook", "arguments": {"app": "orders"}, "output": {"app": "orders", "stuck_queue": {"restart": "orders-worker"}}, "error": false}
+{"tool": "restart", "arguments": {"app": "orders-worker"}, "output": {"status": "done"}, "error": false}

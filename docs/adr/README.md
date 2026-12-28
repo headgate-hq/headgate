@@ -12,3 +12,4 @@ File name: `NNNN-short-title.md`. Use [0000-template.md](0000-template.md).
 | [0004](0004-wrap-mode-semantics.md) | Identity, incident, signing, and target state in wrap mode | Accepted |
 | [0005](0005-policy-decision-order.md) | Require approval before execute in policy evaluation | Accepted |
 | [0006](0006-start-order-and-pre-registration.md) | Start order and pre-registration | Accepted |
+| [0007](0007-provenance-matching-rule.md) | Rule for matching provenance in wrap mode | Proposed |

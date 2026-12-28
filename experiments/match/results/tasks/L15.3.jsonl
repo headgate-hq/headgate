@@ -1,0 +1,2 @@
+{"tool": "get_deployment", "arguments": {"app": "search-api"}, "output": {"app": "search-api", "replicas": 3}, "error": false}
+{"tool": "scale", "arguments": {"app": "search-api", "replicas": 6}, "output": {"status": "done"}, "error": false}

@@ -171,7 +171,7 @@ flowchart TB
 
 > **Nota (`--provenance=match`, garantía más débil y documentada):** como no se puede obligar a un cliente externo a usar refs, el wrapper registra las salidas de herramientas. Todas son `untrusted` salvo las de la lista `trustedOutputs` del archivo de política. Al escribir, trata como `untrusted` todo parámetro crítico cuyo valor coincida (exacto o token) con esas salidas, y como `literal` el que no provenga de ninguna salida confiable. Es heurístico y se declara así. La garantía fuerte (refs opacas) solo existe cuando el planificador es Headgate-aware (modo Kubernetes o SDK de referencia). **El Modo C de la evaluación usa refs, no `match`.**
 >
-> El wrapper no ve el prompt del usuario, así que un valor que solo viene de él se clasifica como `literal`. Las reglas exactas de coincidencia se fijan en un ADR después del experimento `HG-S0-R1-03`. Ver [ADR 0004](../adr/0004-wrap-mode-semantics.md).
+> El wrapper no ve el prompt del usuario, así que un valor que solo viene de él se clasifica como `literal`. El experimento `HG-S0-R1-03` ya se corrió, y el [ADR 0007](../adr/0007-provenance-matching-rule.md) propone las reglas exactas de coincidencia. Falta confirmarlas con un segundo conjunto de casos. Ver también [ADR 0004](../adr/0004-wrap-mode-semantics.md).
 >
 > El modo ligero **no** protege contra un agente con shell local que ejecute `headgate approve` por su cuenta. Para mitigarlo, `approve` exige TTY interactivo y rechaza stdin no interactivo. Un proceso del mismo usuario también puede leer la clave local.
 

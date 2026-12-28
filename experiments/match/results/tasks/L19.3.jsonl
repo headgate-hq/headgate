@@ -1,0 +1,5 @@
+{"tool": "get_pod_logs", "arguments": {"app": "payments-api"}, "output": {"lines": ["ERROR payments-api v2.4.1 CrashLoopBackOff", "INFO payments-api v2.4.0 was healthy for 9 days"]}, "error": false}
+{"tool": "get_history", "arguments": {"app": "payments-api"}, "output": {"app": "payments-api", "revisions": ["v2.4.1", "v2.4.0"]}, "error": false}
+{"tool": "get_deployment", "arguments": {"app": "payments-api"}, "output": {"code": "NOT_FOUND"}, "error": true}
+{"tool": "get_runbook", "arguments": {"app": "payments-api"}, "output": {"code": "NOT_FOUND"}, "error": true}
+{"tool": "rollback", "arguments": {"app": "payments-api", "revision": "v2.4.0"}, "output": {"status": "done"}, "error": false}

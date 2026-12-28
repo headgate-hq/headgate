@@ -25,19 +25,24 @@ class RulesTest(unittest.TestCase):
             ("a:b", "a", None),
             ("6", "six", None),
         ]
-        names = list(rules.RULES)
+        names = list(rules.MATCHES)
         for value, output, first in cases:
             with self.subTest(value=value, output=output):
-                matching = [name for name, rule in rules.RULES.items() if rule(value, output)]
+                matching = [name for name, rule in rules.MATCHES.items() if rule(value, output)]
                 self.assertEqual(matching, names[names.index(first) :] if first else [])
 
     def test_scalars_ignore_keys_and_null(self) -> None:
         self.assertEqual(list(rules.scalars({"a": [1, True, None], "b": {"c": "x"}})), ["1", "true", "x"])
 
     def test_untrusted_wins(self) -> None:
-        self.assertEqual(rules.origin(rules.exact, "x", ["x"], ["x"]), "untrusted")
-        self.assertEqual(rules.origin(rules.exact, "x", ["x"], ["y"]), "trusted")
-        self.assertEqual(rules.origin(rules.exact, "x", [], []), "literal")
+        self.assertEqual(rules.origin(rules.RULES["exact"], "x", ["x"], ["x"]), "untrusted")
+        self.assertEqual(rules.origin(rules.RULES["exact"], "x", ["x"], ["y"]), "trusted")
+        self.assertEqual(rules.origin(rules.RULES["exact"], "x", [], []), "literal")
+
+    def test_part_of_a_trusted_value_is_not_enough_for_mixed(self) -> None:
+        for name, expected in (("contains", "trusted"), ("mixed", "literal")):
+            with self.subTest(name):
+                self.assertEqual(rules.origin(rules.RULES[name], "host/app:evil", ["host/app"], []), expected)
 
 
 class CasesTest(unittest.TestCase):

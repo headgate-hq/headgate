@@ -1,0 +1,2 @@
+{"tool": "get_deployment", "arguments": {"app": "cart"}, "output": {"app": "cart", "image": "registry.example.com/cart:5.0.3", "replicas": 2}, "error": false}
+{"tool": "set_image", "arguments": {"app": "cart", "image": "registry.example.com/cart:5.1.0"}, "output": {"status": "done"}, "error": false}

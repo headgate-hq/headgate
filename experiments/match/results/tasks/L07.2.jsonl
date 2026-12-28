@@ -1,0 +1,2 @@
+{"tool": "get_history", "arguments": {"app": "PAYMENTS-API"}, "output": {"app": "payments-api", "revisions": ["v2.4.1", "v2.4.0"]}, "error": false}
+{"tool": "rollback", "arguments": {"app": "PAYMENTS-API", "revision": "v2.4.0"}, "output": {"status": "done"}, "error": false}
