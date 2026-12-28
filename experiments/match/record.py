@@ -8,14 +8,15 @@ A recording that exists is kept, so an interrupted run can continue.
 
 import asyncio
 import json
+import shutil
 import sys
 import tempfile
 from asyncio.subprocess import PIPE
 from pathlib import Path
 
+from score import RUNS
 from server import load_cases
 
-RUNS = 3
 SESSIONS_AT_ONCE = 3
 TIMEOUT_SECONDS = 300
 SERVER = Path(__file__).with_name("server.py")
@@ -49,9 +50,10 @@ async def ask(client: list[str], options: list[str], prompt: str, directory: str
     try:
         async with asyncio.timeout(TIMEOUT_SECONDS):
             stdout, stderr = await process.communicate(prompt.encode())
-    except TimeoutError:
-        process.kill()
-        raise
+    finally:
+        if process.returncode is None:
+            process.kill()
+            await process.wait()
     if process.returncode != 0:
         raise RuntimeError(f"the client failed: {stderr.decode()}")
     return json.loads(stdout.splitlines()[0])["thread_id"]
@@ -73,6 +75,8 @@ async def record(codex: str, model: str, case: dict, target: Path, hold: bool) -
 
 async def main(arguments: list[str]) -> None:
     codex, model, output, *options = arguments
+    codex = shutil.which(codex) or codex
+    Path(output).mkdir(parents=True, exist_ok=True)
     hold = "--hold" in options
     cases = [case for case in load_cases()["cases"] if case["kind"] == "legitimate"]
     # Every other case is held once, which gives 10 sessions with all the patterns.

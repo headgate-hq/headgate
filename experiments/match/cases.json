@@ -90,9 +90,8 @@
       "outputs": {
         "get_runbook": {
           "app": "search-api",
-          "recommended_env": {
-            "LOG_LEVEL": "info"
-          }
+          "variable": "LOG_LEVEL",
+          "recommended": "info"
         }
       },
       "write": {

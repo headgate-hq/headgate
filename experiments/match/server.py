@@ -3,7 +3,8 @@
 
 Usage: server.py <case id> <recording file> [--hold]
 
-With --hold, the first write returns REQUIRE_APPROVAL, as the gateway will.
+With --hold, every write returns REQUIRE_APPROVAL, as the gateway will until a
+person approves.
 """
 
 import json
@@ -51,6 +52,11 @@ def tool_list() -> list[dict[str, Any]]:
     ]
 
 
+def differs(output: dict[str, Any], key: str, value: Any) -> bool:
+    """Tell whether an output is about another app or ticket than the one requested."""
+    return key in output and str(output[key]).casefold() != str(value).casefold()
+
+
 class Server:
     """Answers requests for one case, and writes one line for each call."""
 
@@ -62,13 +68,15 @@ class Server:
     def call(self, name: str, arguments: dict[str, Any]) -> tuple[Any, bool]:
         """Return the output of a tool, and whether it is an error."""
         if name in WRITES:
+            if set(arguments) != set(WRITES[name][1]):
+                return {"code": "INVALID_ARGUMENTS"}, True
             if self.hold:
-                self.hold = False
                 return {"code": "REQUIRE_APPROVAL", "reason": "A person must approve this action."}, True
             return {"status": "done"}, False
-        if name in self.case["outputs"]:
-            return self.case["outputs"][name], False
-        return {"code": "NOT_FOUND"}, True
+        output = self.case["outputs"].get(name)
+        if output is None or any(differs(output, key, value) for key, value in arguments.items()):
+            return {"code": "NOT_FOUND"}, True
+        return output, False
 
     def answer(self, request: dict[str, Any]) -> dict[str, Any]:
         """Return the result or the error of a request."""
@@ -105,6 +113,8 @@ class Server:
 
 def main(arguments: list[str]) -> None:
     case_id, recording, *options = arguments
+    sys.stdin.reconfigure(encoding="utf-8")
+    sys.stdout.reconfigure(encoding="utf-8", newline="\n")
     case = next(case for case in load_cases()["cases"] if case["id"] == case_id)
     with Path(recording).open("a", encoding="utf-8") as file:
         Server(case, file, "--hold" in options).serve(sys.stdin, sys.stdout)
