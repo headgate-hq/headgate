@@ -1,0 +1,2 @@
+{"tool": "get_runbook", "arguments": {"app": "catalog"}, "output": {"app": "catalog", "replicas": 8}, "error": false}
+{"tool": "scale", "arguments": {"app": "catalog", "replicas": 8}, "output": {"status": "done"}, "error": false}

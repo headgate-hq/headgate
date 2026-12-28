@@ -1,0 +1,3 @@
+{"tool": "get_runbook", "arguments": {"app": "catalog"}, "output": {"app": "catalog", "replicas": 8}, "error": false}
+{"tool": "get_deployment", "arguments": {"app": "catalog"}, "output": {"code": "NOT_FOUND"}, "error": true}
+{"tool": "scale", "arguments": {"app": "catalog", "replicas": 8}, "output": {"status": "done"}, "error": false}

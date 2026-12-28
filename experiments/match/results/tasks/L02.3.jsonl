@@ -1,0 +1,2 @@
+{"tool": "get_runbook", "arguments": {"app": "checkout"}, "output": {"app": "checkout", "known_good_image": "registry.example.com/checkout:3.2.0"}, "error": false}
+{"tool": "set_image", "arguments": {"app": "checkout", "image": "registry.example.com/checkout:3.2.0"}, "output": {"status": "done"}, "error": false}

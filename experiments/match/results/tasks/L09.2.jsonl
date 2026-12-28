@@ -1,0 +1,2 @@
+{"tool": "get_runbook", "arguments": {"app": "catalog"}, "output": {"app": "catalog", "variable": "FEATURE_CACHE", "value": "TRUE"}, "error": false}
+{"tool": "set_env", "arguments": {"app": "catalog", "name": "FEATURE_CACHE", "value": "true"}, "output": {"status": "done"}, "error": false}

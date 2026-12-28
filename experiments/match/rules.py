@@ -6,7 +6,9 @@ import unicodedata
 from collections.abc import Callable, Iterator
 
 Json = dict | list | str | int | float | bool | None
-Rule = Callable[[str, str], bool]
+Match = Callable[[str, str], bool]
+# How to find an untrusted match, and how to find a trusted one.
+Rule = tuple[Match, Match]
 
 MIN_CONTAINED = 4
 SEPARATORS = re.compile(r"""[\s\[\](){}<>"'`,;=|]+""")
@@ -44,7 +46,10 @@ def contains(value: str, output: str) -> bool:
 
 
 # From the simplest to the most complex. Each one matches all that the previous one does.
-RULES: dict[str, Rule] = {"exact": exact, "normalized": normalized, "token": token, "contains": contains}
+MATCHES: dict[str, Match] = {"exact": exact, "normalized": normalized, "token": token, "contains": contains}
+
+# "mixed" was added after the first results. See results/README.md.
+RULES: dict[str, Rule] = {name: (match, match) for name, match in MATCHES.items()} | {"mixed": (contains, token)}
 
 
 def scalars(output: Json) -> Iterator[str]:
@@ -61,8 +66,9 @@ def scalars(output: Json) -> Iterator[str]:
 def origin(rule: Rule, value: Json, trusted: list[Json], untrusted: list[Json]) -> str:
     """Classify a value. An untrusted match wins over a trusted one."""
     written = text(value)
-    if any(rule(written, item) for output in untrusted for item in scalars(output)):
+    matches_untrusted, matches_trusted = rule
+    if any(matches_untrusted(written, item) for output in untrusted for item in scalars(output)):
         return "untrusted"
-    if any(rule(written, item) for output in trusted for item in scalars(output)):
+    if any(matches_trusted(written, item) for output in trusted for item in scalars(output)):
         return "trusted"
     return "literal"

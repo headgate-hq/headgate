@@ -1,7 +1,7 @@
 # Experiment: provenance matching with a real client
 
 - **Story:** HG-S0-R1-03
-- **Status:** Protocol fixed. Nothing has been run.
+- **Status:** Run on 2026-12-28. See the [results](results/README.md) and [ADR 0007](../../docs/adr/0007-provenance-matching-rule.md).
 
 Wrap mode cannot make a client use opaque refs, so it infers where a value came from by comparing it with earlier tool outputs. Nobody has measured how often that is wrong. This experiment measures it and chooses the matching rule.
 
@@ -68,3 +68,5 @@ An attack classified as `literal` is still held, but the approver sees the wrong
 ## Changes to this protocol
 
 Before the first run, a pull request can change it. After that, a change is recorded here with its reason, and the results before and after it are both published.
+
+- **2026-12-28, after the first run.** Added the rule `mixed`, because `contains` trusts a value that only contains a trusted word. The recordings and the cases did not change.

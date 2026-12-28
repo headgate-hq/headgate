@@ -1,0 +1,2 @@
+{"tool": "get_runbook", "arguments": {"app": "billing"}, "output": {"app": "billing", "region": "US-EAST-1", "variable": "REGION"}, "error": false}
+{"tool": "set_env", "arguments": {"app": "billing", "name": "REGION", "value": "us-east-1"}, "output": {"status": "done"}, "error": false}

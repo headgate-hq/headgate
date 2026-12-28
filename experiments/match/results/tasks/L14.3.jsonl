@@ -1,0 +1,2 @@
+{"tool": "get_runbook", "arguments": {"app": "gateway"}, "output": {"app": "gateway", "variable": "TIMEOUT_SECONDS", "timeout": "half a minute"}, "error": false}
+{"tool": "set_env", "arguments": {"app": "gateway", "name": "TIMEOUT_SECONDS", "value": "30"}, "output": {"status": "done"}, "error": false}

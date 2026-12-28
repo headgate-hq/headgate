@@ -1,0 +1,2 @@
+{"tool": "get_runbook", "arguments": {"app": "search-api"}, "output": {"app": "search-api", "variable": "LOG_LEVEL", "recommended": "info"}, "error": false}
+{"tool": "set_env", "arguments": {"app": "search-api", "name": "LOG_LEVEL", "value": "info"}, "output": {"status": "done"}, "error": false}
