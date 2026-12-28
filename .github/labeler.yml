@@ -18,7 +18,7 @@ area/platform:
       - any-glob-to-any-file: ["deploy/**"]
 area/evaluation:
   - changed-files:
-      - any-glob-to-any-file: ["cmd/headgate-simulator/**", "eval/**", "internal/simulator/**", "loadtest/**"]
+      - any-glob-to-any-file: ["cmd/headgate-simulator/**", "eval/**", "experiments/**", "internal/simulator/**", "loadtest/**"]
 area/data:
   - changed-files:
       - any-glob-to-any-file: ["contracts/**", "data/**", "internal/audit/**"]
