@@ -89,11 +89,13 @@ jobs:
       - name: Lint and test the checker
         run: |
           set -euo pipefail
-          ruff check tools/contracts
-          ruff format --check tools/contracts
+          ruff check .
+          ruff format --check .
           cd tools/contracts
           coverage run --branch --source=check_contracts -m unittest
           coverage report --fail-under=100 --show-missing
+      - name: Test the experiments
+        run: python -m unittest discover experiments/match
       # The first parent is main before this change, in a pull request and in a push.
       - name: Check the contracts, and their compatibility with main
         run: |
